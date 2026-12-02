@@ -123,9 +123,9 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Provinsi Project (Kolom M)</label>
+                    <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Provinsi / Wilayah</label>
                     <select id="filter-lokasi" onchange="applyFilters()" class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
-                        <option value="">Semua Provinsi (Kolom M)</option>
+                        <option value="">Semua Provinsi</option>
                     </select>
                 </div>
                 <div>
@@ -445,7 +445,7 @@
             <div class="lg:col-span-2 bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                     <h2 class="text-base font-semibold text-white flex items-center gap-2">
-                        <i class="fa-solid fa-map-location-dot text-cyan-400"></i> Sebaran Provinsi / Wilayah (Top 10 — Kolom M)
+                        <i class="fa-solid fa-map-location-dot text-cyan-400"></i> Sebaran Provinsi / Wilayah (Top 10)
                     </h2>
                     <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-700 text-xs">
                         <button onclick="setProvStatusFilter('ALL')" id="prov-btn-ALL" class="px-2.5 py-0.5 rounded font-medium bg-indigo-600 text-white">ALL</button>
@@ -504,7 +504,7 @@
                             <th class="px-3 py-3">CONTRACT STATUS</th>
                             <th class="px-3 py-3">PROJECT OWNER</th>
                             <th class="px-3 py-3">SEGMENT</th>
-                            <th class="px-3 py-3">PROVINSI (KOLOM M)</th>
+                            <th class="px-3 py-3">PROVINSI</th>
                         </tr>
                     </thead>
                     <tbody id="table-body" class="divide-y divide-slate-700/50 bg-slate-800/40"></tbody>
@@ -1098,7 +1098,7 @@
                     if (creditMasterRowsCount === 0) {
                         wrapperEl.title = 'Peringatan: Tab DATA CREDIT tidak ditemukan atau belum dipublikasikan ke web (Anyone with the link).';
                     } else {
-                        wrapperEl.title = `Master DATA CREDIT terbaca: ${creditMasterRowsCount} baris | Cocok dengan AR Info: ${matchedCount} kontrak (Provinsi dari Kolom M).`;
+                        wrapperEl.title = `Master DATA CREDIT terbaca: ${creditMasterRowsCount} baris | Cocok dengan AR Info: ${matchedCount} kontrak.`;
                     }
 
                     updateSyncUI('success', `Live AR Info: ${rawData.length} Kr (${matchedCount} Bowheer)`);
@@ -1146,7 +1146,7 @@
             updateSelectOptions('filter-ca', caList, 'Semua Credit Analyst (CA)');
             updateSelectOptions('filter-segment', segments, 'Semua Segment');
             updateSelectOptions('filter-customer', customers, 'Semua Customer');
-            updateSelectOptions('filter-lokasi', lokasis, 'Semua Provinsi (Kolom M)');
+            updateSelectOptions('filter-lokasi', lokasis, 'Semua Provinsi');
         }
 
         function updateSelectOptions(elementId, items, defaultLabel) {
@@ -2106,7 +2106,7 @@
 
         function exportToCSV() {
             const csvRows = [
-                ['NO KONTRAK', 'CREDIT ANALYST (CA)', 'NAMA CUSTOMER', 'OVD DAYS', 'MAX OVD', 'TOT OVD', 'SUPPLIER', 'BRAND / UNIT', 'PRODUCT', 'CONTRACT STATUS', 'PROJECT OWNER', 'SEGMENT', 'PROVINSI (KOLOM M)', 'AF KONTRAK', 'AF OUTSTANDING']
+                ['NO KONTRAK', 'CREDIT ANALYST (CA)', 'NAMA CUSTOMER', 'OVD DAYS', 'MAX OVD', 'TOT OVD', 'SUPPLIER', 'BRAND / UNIT', 'PRODUCT', 'CONTRACT STATUS', 'PROJECT OWNER', 'SEGMENT', 'PROVINSI', 'AF KONTRAK', 'AF OUTSTANDING']
             ];
 
             filteredData.forEach(r => {
