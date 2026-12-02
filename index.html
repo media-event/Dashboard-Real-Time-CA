@@ -123,15 +123,15 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Provinsi / Lokasi</label>
+                    <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Provinsi Project (Kolom M)</label>
                     <select id="filter-lokasi" onchange="applyFilters()" class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
-                        <option value="">Semua Lokasi / Provinsi</option>
+                        <option value="">Semua Provinsi (Kolom M)</option>
                     </select>
                 </div>
                 <div>
                     <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Pencarian Cepat</label>
                     <div class="flex gap-1.5">
-                        <input id="search-input" type="text" oninput="applyFilters()" placeholder="No Kontrak, Owner, Unit..." class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+                        <input id="search-input" type="text" oninput="applyFilters()" placeholder="No Kontrak, Owner, Provinsi..." class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
                         <button onclick="resetFilters()" title="Reset Semua Filter" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl text-xs transition shrink-0">
                             <i class="fa-solid fa-rotate-left"></i>
                         </button>
@@ -445,7 +445,7 @@
             <div class="lg:col-span-2 bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                     <h2 class="text-base font-semibold text-white flex items-center gap-2">
-                        <i class="fa-solid fa-map-location-dot text-cyan-400"></i> Sebaran Provinsi / Wilayah (Top 10)
+                        <i class="fa-solid fa-map-location-dot text-cyan-400"></i> Sebaran Provinsi / Wilayah (Top 10 — Kolom M)
                     </h2>
                     <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-700 text-xs">
                         <button onclick="setProvStatusFilter('ALL')" id="prov-btn-ALL" class="px-2.5 py-0.5 rounded font-medium bg-indigo-600 text-white">ALL</button>
@@ -504,7 +504,7 @@
                             <th class="px-3 py-3">CONTRACT STATUS</th>
                             <th class="px-3 py-3">PROJECT OWNER</th>
                             <th class="px-3 py-3">SEGMENT</th>
-                            <th class="px-3 py-3">PROVINSI / LOKASI</th>
+                            <th class="px-3 py-3">PROVINSI (KOLOM M)</th>
                         </tr>
                     </thead>
                     <tbody id="table-body" class="divide-y divide-slate-700/50 bg-slate-800/40"></tbody>
@@ -569,8 +569,7 @@
             'Data Credit',
             'DATA_CREDIT',
             'Database Bowheer',
-            'BOWHEER',
-            'Data_Bowheer'
+            'BOWHEER'
         ];
         const CANDIDATE_CREDIT_GIDS = ['0', '1', '2', '3', '4', '5'];
 
@@ -689,6 +688,18 @@
             return cleaned;
         }
 
+        function normalizeProvinsiName(rawProv) {
+            if (!rawProv) return '';
+            let cleaned = String(rawProv).trim().replace(/\s+/g, ' ');
+            if (!cleaned || cleaned === '-' || cleaned === '0' || cleaned.toLowerCase() === 'null') return '';
+            const upper = cleaned.toUpperCase();
+            if (upper === 'DKI JAKARTA' || upper === 'JAKARTA') return 'DKI Jakarta';
+            if (upper === 'DI YOGYAKARTA' || upper === 'DIY' || upper === 'YOGYAKARTA') return 'DI Yogyakarta';
+            if (upper === 'KEPULAUAN RIAU' || upper === 'KEP. RIAU') return 'Kepulauan Riau';
+            if (upper === 'KEPULAUAN BANGKA BELITUNG' || upper === 'BANGKA BELITUNG') return 'Kepulauan Bangka Belitung';
+            return cleaned.toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
+        }
+
         function normalizeSegmentName(rawSegment) {
             if (!rawSegment) return '';
             let cleaned = String(rawSegment).trim().replace(/\s+/g, ' ');
@@ -781,10 +792,11 @@
             }
 
             if (fieldType === 'lokasi') {
+                // Ambil eksklusif dari Kolom M ("Lokasi Project (Provinsi)") di tab DATA CREDIT
                 if (metaMatch && metaMatch.lokasi) return metaMatch.lokasi;
-                const key = keys.find(k => /Lokasi Project \(Provinsi\)|PROVINSI|^CITY$/i.test(k.trim())) || keys[41];
-                const val = key && row[key] ? String(row[key]).trim() : '';
-                return val && val !== '-' ? val : 'Lainnya';
+                const key = keys.find(k => /Provinsi/i.test(k.trim()) && !/Kota/i.test(k.trim()));
+                const val = key && row[key] ? normalizeProvinsiName(row[key]) : '';
+                return val || '';
             }
 
             if (fieldType === 'segment') {
@@ -915,14 +927,17 @@
 
         async function fetchCsvRowsMultiFallback(candidateUrls, jsonpQueries = [], requireCreditCols = false) {
             const isLocalFile = window.location.protocol === 'file:';
+            let bestMatrix = [];
 
             if (isLocalFile) {
                 for (const qParam of jsonpQueries) {
                     const matrix = await fetchGvizJsonp(qParam, requireCreditCols);
-                    if (matrix && matrix.length > 1) {
-                        return matrix;
+                    if (matrix && matrix.length > bestMatrix.length) {
+                        bestMatrix = matrix;
+                        if (!requireCreditCols && bestMatrix.length > 500) return bestMatrix;
                     }
                 }
+                if (bestMatrix.length > 1) return bestMatrix;
             }
 
             for (const url of candidateUrls) {
@@ -941,20 +956,27 @@
                         if (requireCreditCols && !isValidCreditMatrix(parsed.data)) {
                             continue;
                         }
-                        return parsed.data;
+                        if (parsed.data.length > bestMatrix.length) {
+                            bestMatrix = parsed.data;
+                        }
+                        if (!requireCreditCols && bestMatrix.length > 500) {
+                            return bestMatrix;
+                        }
                     }
                 } catch (err) {
                     console.warn('Gagal mengakses kandidat URL:', url, err);
                 }
             }
 
+            if (bestMatrix.length > 1) return bestMatrix;
+
             for (const qParam of jsonpQueries) {
                 const matrix = await fetchGvizJsonp(qParam, requireCreditCols);
-                if (matrix && matrix.length > 1) {
-                    return matrix;
+                if (matrix && matrix.length > bestMatrix.length) {
+                    bestMatrix = matrix;
                 }
             }
-            return [];
+            return bestMatrix;
         }
 
         function convertMatrixToObjects(matrixRows) {
@@ -987,7 +1009,6 @@
             ];
             const arJsonpQueries = [`gid=${GID_AR_INFO}`];
 
-            // Susun kandidat URL untuk tab DATA CREDIT / Bowheer (nama sheet & GID)
             const creditCandidateUrls = [];
             const creditJsonpQueries = [];
 
@@ -1010,7 +1031,7 @@
                     fetchCsvRowsMultiFallback(creditCandidateUrls, creditJsonpQueries, true)
                 ]);
 
-                // 1. Bangun Kamus Metadata dari DATA CREDIT (Project Owner, Segment, Provinsi)
+                // 1. Bangun Kamus Metadata dari DATA CREDIT (Project Owner, Provinsi Kolom M, Segment Kolom N)
                 creditMetaMap = {};
                 let creditMasterRowsCount = 0;
 
@@ -1027,7 +1048,8 @@
                     const cHeaders = creditMatrix[headerRowIdx].map(h => String(h || '').trim());
                     let kIdx = cHeaders.findIndex(h => /^NO_KONTRAK$|^NO KONTRAK$|NOMOR KONTRAK|NO_AGREE/i.test(h));
                     let ownerIdx = cHeaders.findIndex(h => /Project Owner|Direct Bowheer|PROJECT_OWNER|BOWHEER|OWNER/i.test(h));
-                    let provIdx = cHeaders.findIndex(h => /Lokasi Project \(Provinsi\)|PROVINSI|LOKASI/i.test(h));
+                    // Pastikan memilih kolom Provinsi (Kolom M = index 12), BUKAN Kota (Kolom L = index 11)
+                    let provIdx = cHeaders.findIndex(h => /Provinsi/i.test(h) && !/Kota/i.test(h));
                     let segIdx = cHeaders.findIndex(h => /^Segment$|^SEGMENT$|INDUSTRI|SEKTOR/i.test(h));
 
                     // Fallback ke posisi kolom standar DATA CREDIT (A=0, J=9, M=12, N=13)
@@ -1044,15 +1066,14 @@
                         if (keyVariants.length === 0) continue;
 
                         const ownerVal = cols[ownerIdx] ? String(cols[ownerIdx]).trim() : '';
-                        const provVal = cols[provIdx] ? String(cols[provIdx]).trim() : '';
+                        const provVal = cols[provIdx] ? normalizeProvinsiName(cols[provIdx]) : '';
                         const segVal = cols[segIdx] ? normalizeSegmentName(cols[segIdx]) : '';
 
                         const cleanOwner = (ownerVal && ownerVal !== '-' && ownerVal !== '0' && ownerVal.toLowerCase() !== 'null') ? ownerVal : '';
-                        const cleanProv = (provVal && provVal !== '-' && provVal !== '0' && provVal.toLowerCase() !== 'null') ? provVal : '';
 
                         const metaObj = {
                             owner: cleanOwner,
-                            lokasi: cleanProv,
+                            lokasi: provVal,
                             segment: segVal
                         };
 
@@ -1077,7 +1098,7 @@
                     if (creditMasterRowsCount === 0) {
                         wrapperEl.title = 'Peringatan: Tab DATA CREDIT tidak ditemukan atau belum dipublikasikan ke web (Anyone with the link).';
                     } else {
-                        wrapperEl.title = `Master DATA CREDIT terbaca: ${creditMasterRowsCount} baris | Cocok dengan AR Info: ${matchedCount} kontrak.`;
+                        wrapperEl.title = `Master DATA CREDIT terbaca: ${creditMasterRowsCount} baris | Cocok dengan AR Info: ${matchedCount} kontrak (Provinsi dari Kolom M).`;
                     }
 
                     updateSyncUI('success', `Live AR Info: ${rawData.length} Kr (${matchedCount} Bowheer)`);
@@ -1125,7 +1146,7 @@
             updateSelectOptions('filter-ca', caList, 'Semua Credit Analyst (CA)');
             updateSelectOptions('filter-segment', segments, 'Semua Segment');
             updateSelectOptions('filter-customer', customers, 'Semua Customer');
-            updateSelectOptions('filter-lokasi', lokasis, 'Semua Lokasi / Provinsi');
+            updateSelectOptions('filter-lokasi', lokasis, 'Semua Provinsi (Kolom M)');
         }
 
         function updateSelectOptions(elementId, items, defaultLabel) {
@@ -1678,315 +1699,348 @@
             document.getElementById('kpi-rp-outstanding').innerHTML = `${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(sumOutstandingRP)} (<span id="kpi-rp-os-pct">${rpOsPct}%</span>)`;
             renderStatusProductBreakdown('rp-product-breakdown', statusProductBreakdown.RP, 'rose');
 
-            // AR INFO & PERFORMANCE PANEL
+            // AGING AR MONITOR
             const arDataset = currentArFilter === 'ALL'
                 ? filteredData
                 : filteredData.filter(r => normalizeContractStatus(getFieldValue(r, 'contract_status')) === currentArFilter);
 
-            const totalArBase = arDataset.length;
-            let countAr7 = 0, countAr30 = 0, countAr60 = 0;
-            let countOvd20_29 = 0, osOvd20_29 = 0;
+            const totalArCount = arDataset.length;
+            let countAr7 = 0, countAr30 = 0, countAr60 = 0, countAr20 = 0, sumOs20 = 0;
 
-            const entityPerfMap = {};
-            const brandArMap = {};
+            const customerAging = {};
+            const supplierAging = {};
+            const brandAging = {};
 
             arDataset.forEach(row => {
-                const status = normalizeContractStatus(getFieldValue(row, 'contract_status'));
-                const ovd = getFieldValue(row, 'ovd_days');
+                const ar7 = getFieldValue(row, 'ar7');
+                const ar30 = getFieldValue(row, 'ar30');
+                const ar60 = getFieldValue(row, 'ar60');
+                const ovdDays = getFieldValue(row, 'ovd_days');
                 const maxOvd = getFieldValue(row, 'max_ovd');
                 const totOvd = getFieldValue(row, 'tot_ovd');
-                const afVal = parseCurrencyNumber(getFieldValue(row, 'af_kontrak'));
                 const osVal = parseCurrencyNumber(getFieldValue(row, 'outstanding'));
-                const prodVal = (getFieldValue(row, 'product') || '').toUpperCase();
-                const brandVal = getFieldValue(row, 'brand_unit');
+                const statusRow = normalizeContractStatus(getFieldValue(row, 'contract_status'));
 
-                if (ovd > 7) countAr7++;
-                if (ovd > 30) countAr30++;
-                if (ovd > 60) countAr60++;
-                if (status === 'AC' && ovd >= 20 && ovd < 30) {
-                    countOvd20_29++;
-                    osOvd20_29 += osVal;
+                if (ar7 > 0) countAr7++;
+                if (ar30 > 0) countAr30++;
+                if (ar60 > 0) countAr60++;
+                if (statusRow === 'AC' && ovdDays >= 20 && ovdDays < 30) {
+                    countAr20++;
+                    sumOs20 += osVal;
                 }
 
-                if (brandVal && brandVal !== '-') {
-                    if (!brandArMap[brandVal]) brandArMap[brandVal] = { ar7: 0, ar30: 0, ar60: 0 };
-                    if (ovd > 7) brandArMap[brandVal].ar7++;
-                    if (ovd > 30) brandArMap[brandVal].ar30++;
-                    if (ovd > 60) brandArMap[brandVal].ar60++;
+                const cName = getFieldValue(row, 'customer');
+                const cNorm = normalizeEntityName(cName);
+                if (cNorm) {
+                    if (!customerAging[cNorm]) {
+                        customerAging[cNorm] = { displayName: formatEntityDisplay(cName), count: 0, totalKontrak: 0, highestMaxOvd: 0, sumTotOvd: 0 };
+                    }
+                    customerAging[cNorm].totalKontrak += 1;
+                    if (ar7 > 0) customerAging[cNorm].count += 1;
+                    if (maxOvd > customerAging[cNorm].highestMaxOvd) customerAging[cNorm].highestMaxOvd = maxOvd;
+                    customerAging[cNorm].sumTotOvd += totOvd;
                 }
 
-                const isSupplierMode = customerViewMode === 'GOOD_SUPPLIER' || customerViewMode === 'WORST_SUPPLIER';
-                if (isSupplierMode && !prodVal.includes('ABF')) return;
-
-                const rawEntity = isSupplierMode ? getFieldValue(row, 'supplier') : getFieldValue(row, 'customer');
-                if (!rawEntity) return;
-                const normEntity = normalizeEntityName(rawEntity);
-
-                if (!entityPerfMap[normEntity]) {
-                    entityPerfMap[normEntity] = {
-                        displayName: formatEntityDisplay(rawEntity),
-                        count: 0,
-                        totalAf: 0,
-                        maxOvdPeak: 0,
-                        totOvdSum: 0,
-                        ar7: 0,
-                        ar30: 0,
-                        ar60: 0
-                    };
+                const sName = getFieldValue(row, 'supplier');
+                const sNorm = normalizeEntityName(sName);
+                if (sNorm) {
+                    if (!supplierAging[sNorm]) {
+                        supplierAging[sNorm] = { displayName: formatEntityDisplay(sName), count: 0, totalKontrak: 0, highestMaxOvd: 0, sumTotOvd: 0 };
+                    }
+                    supplierAging[sNorm].totalKontrak += 1;
+                    if (ar7 > 0) supplierAging[sNorm].count += 1;
+                    if (maxOvd > supplierAging[sNorm].highestMaxOvd) supplierAging[sNorm].highestMaxOvd = maxOvd;
+                    supplierAging[sNorm].sumTotOvd += totOvd;
                 }
-                entityPerfMap[normEntity].count++;
-                entityPerfMap[normEntity].totalAf += afVal;
-                if (maxOvd > entityPerfMap[normEntity].maxOvdPeak) entityPerfMap[normEntity].maxOvdPeak = maxOvd;
-                entityPerfMap[normEntity].totOvdSum += totOvd;
-                if (ovd > 7) entityPerfMap[normEntity].ar7++;
-                if (ovd > 30) entityPerfMap[normEntity].ar30++;
-                if (ovd > 60) entityPerfMap[normEntity].ar60++;
+
+                const bName = getFieldValue(row, 'brand_unit');
+                const bNorm = normalizeEntityName(bName);
+                if (bNorm && bNorm !== '-') {
+                    if (!brandAging[bNorm]) brandAging[bNorm] = { displayName: bName, count: 0, totalKontrak: 0 };
+                    brandAging[bNorm].totalKontrak += 1;
+                    if (ar7 > 0) brandAging[bNorm].count += 1;
+                }
             });
 
             document.getElementById('ar7-val').innerText = `${countAr7} Kr`;
-            document.getElementById('ar7-pct').innerText = `${totalArBase > 0 ? ((countAr7 / totalArBase) * 100).toFixed(1) : 0}%`;
+            document.getElementById('ar7-pct').innerText = `${totalArCount > 0 ? ((countAr7/totalArCount)*100).toFixed(1) : 0}%`;
 
-            document.getElementById('ar20-val').innerText = `${countOvd20_29} Kr`;
-            document.getElementById('ar20-os').innerText = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(osOvd20_29);
+            document.getElementById('ar20-val').innerText = `${countAr20} Kr`;
+            document.getElementById('ar20-os').innerText = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }).format(sumOs20);
 
             document.getElementById('ar30-val').innerText = `${countAr30} Kr`;
-            document.getElementById('ar30-pct').innerText = `${totalArBase > 0 ? ((countAr30 / totalArBase) * 100).toFixed(1) : 0}%`;
+            document.getElementById('ar30-pct').innerText = `${totalArCount > 0 ? ((countAr30/totalArCount)*100).toFixed(1) : 0}%`;
 
             document.getElementById('ar60-val').innerText = `${countAr60} Kr`;
-            document.getElementById('ar60-pct').innerText = `${totalArBase > 0 ? ((countAr60 / totalArBase) * 100).toFixed(1) : 0}%`;
+            document.getElementById('ar60-pct').innerText = `${totalArCount > 0 ? ((countAr60/totalArCount)*100).toFixed(1) : 0}%`;
 
-            const top3TitleEl = document.getElementById('ar-top3-customer-title');
-            const top3ContainerEl = document.getElementById('ar-top3-customer');
-            const entities = Object.values(entityPerfMap);
-            let rankedEntities = [];
+            const titleEl = document.getElementById('ar-top3-customer-title');
+            const topCustContainer = document.getElementById('ar-top3-customer');
 
-            if (customerViewMode === 'GOOD' || customerViewMode === 'GOOD_SUPPLIER') {
-                const label = customerViewMode === 'GOOD' ? 'Top Good Payers' : 'Top Good Supplier ABF';
-                top3TitleEl.className = 'text-xs text-emerald-400 uppercase font-bold tracking-wider mb-1';
-                top3TitleEl.innerText = `${label} (Max OVD < 7 Hari & Tot OVD < 7 Hari):`;
-                rankedEntities = entities
-                    .filter(e => e.maxOvdPeak < 7 && e.totOvdSum < 7)
-                    .sort((a, b) => b.totalAf - a.totalAf)
+            if (customerViewMode === 'GOOD') {
+                titleEl.innerText = 'Top Good Payers (Max OVD < 7 Hari & Tot OVD < 7 Hari):';
+                titleEl.className = 'text-xs text-emerald-400 uppercase font-bold tracking-wider';
+
+                const goodCustomers = Object.values(customerAging)
+                    .filter(c => c.highestMaxOvd < 7 && c.sumTotOvd < 7 && c.totalKontrak >= 1)
+                    .sort((a, b) => b.totalKontrak - a.totalKontrak)
                     .slice(0, 3);
-            } else {
-                const label = customerViewMode === 'WORST' ? 'Top Worst Customer' : 'Top Worst Supplier ABF';
-                top3TitleEl.className = 'text-xs text-rose-400 uppercase font-bold tracking-wider mb-1';
-                top3TitleEl.innerText = `${label} (Berdasarkan Frekuensi AR > 7 / > 30 / > 60):`;
-                rankedEntities = entities
-                    .filter(e => e.ar7 > 0 || e.maxOvdPeak >= 7)
-                    .sort((a, b) => (b.ar60 - a.ar60) || (b.ar30 - a.ar30) || (b.ar7 - a.ar7) || (b.maxOvdPeak - a.maxOvdPeak))
-                    .slice(0, 3);
-            }
 
-            if (rankedEntities.length > 0) {
-                top3ContainerEl.innerHTML = rankedEntities.map((ent, idx) => {
-                    const fmtAf = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(ent.totalAf);
-                    const isGood = customerViewMode === 'GOOD' || customerViewMode === 'GOOD_SUPPLIER';
-                    const badgeHtml = isGood
-                        ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px]">Max ${ent.maxOvdPeak}d | ${fmtAf}</span>`
-                        : `<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono text-[10px]">AR&gt;7:${ent.ar7} | &gt;30:${ent.ar30} | &gt;60:${ent.ar60}</span>`;
-                    return `
-                        <div class="flex items-center justify-between gap-2 bg-slate-900/50 px-2.5 py-1 rounded-lg border border-slate-700/40">
-                            <span class="truncate font-semibold text-slate-100">${idx + 1}. ${escapeHtml(ent.displayName)} <span class="text-slate-400 font-normal">(${ent.count} Kr)</span></span>
-                            ${badgeHtml}
+                if (goodCustomers.length > 0) {
+                    topCustContainer.innerHTML = goodCustomers.map((c, i) => `
+                        <div class="flex items-center justify-between gap-2 bg-slate-900/60 px-2.5 py-1.5 rounded-lg border border-emerald-500/20">
+                            <span class="text-slate-200 truncate font-medium max-w-[62%]" title="${escapeHtml(c.displayName)}">${i+1}. ${escapeHtml(c.displayName)}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="text-[9px] text-emerald-300 font-mono bg-emerald-500/15 px-1.5 py-0.5 rounded border border-emerald-500/30">Max:${c.highestMaxOvd}d | Tot:${c.sumTotOvd}d</span>
+                                <span class="font-bold text-emerald-400 font-mono text-xs">${c.totalKontrak} Kr</span>
+                            </div>
                         </div>
-                    `;
-                }).join('');
-            } else {
-                top3ContainerEl.innerHTML = `<span class="text-slate-500 italic">Tidak ada data memenuhi kriteria pada filter ini.</span>`;
+                    `).join('');
+                } else {
+                    topCustContainer.innerHTML = `<span class="text-slate-500 italic text-xs">Tidak ada customer dengan Max OVD &lt; 7 &amp; Tot OVD &lt; 7 hari</span>`;
+                }
+            } else if (customerViewMode === 'WORST') {
+                titleEl.innerText = 'Top Worst Payers (AR > 7 Hari Terbanyak):';
+                titleEl.className = 'text-xs text-rose-400 uppercase font-bold tracking-wider';
+
+                const worstCustomers = Object.values(customerAging)
+                    .filter(c => c.count > 0)
+                    .sort((a, b) => b.count - a.count)
+                    .slice(0, 3);
+
+                if (worstCustomers.length > 0) {
+                    topCustContainer.innerHTML = worstCustomers.map((c, i) => `
+                        <div class="flex items-center justify-between gap-2 bg-slate-900/60 px-2.5 py-1.5 rounded-lg border border-rose-500/20">
+                            <span class="text-slate-200 truncate font-medium max-w-[62%]" title="${escapeHtml(c.displayName)}">${i+1}. ${escapeHtml(c.displayName)}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="text-[9px] text-rose-300 font-mono bg-rose-500/15 px-1.5 py-0.5 rounded border border-rose-500/30">Max:${c.highestMaxOvd}d | Tot:${c.sumTotOvd}d</span>
+                                <span class="font-bold text-rose-400 font-mono text-xs">${c.count}/${c.totalKontrak} Kr</span>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    topCustContainer.innerHTML = `<span class="text-emerald-400/80 italic text-xs"><i class="fa-solid fa-check-circle mr-1"></i> Tidak ada akun AR &gt; 7 Hari</span>`;
+                }
+            } else if (customerViewMode === 'GOOD_SUPPLIER') {
+                titleEl.innerText = 'Top Good Suppliers (Max OVD < 7 Hari & Tot OVD < 7 Hari):';
+                titleEl.className = 'text-xs text-emerald-400 uppercase font-bold tracking-wider';
+
+                const goodSuppliers = Object.values(supplierAging)
+                    .filter(s => s.highestMaxOvd < 7 && s.sumTotOvd < 7 && s.totalKontrak >= 1)
+                    .sort((a, b) => b.totalKontrak - a.totalKontrak)
+                    .slice(0, 3);
+
+                if (goodSuppliers.length > 0) {
+                    topCustContainer.innerHTML = goodSuppliers.map((s, i) => `
+                        <div class="flex items-center justify-between gap-2 bg-slate-900/60 px-2.5 py-1.5 rounded-lg border border-emerald-500/20">
+                            <span class="text-slate-200 truncate font-medium max-w-[62%]" title="${escapeHtml(s.displayName)}">${i+1}. ${escapeHtml(s.displayName)}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="text-[9px] text-emerald-300 font-mono bg-emerald-500/15 px-1.5 py-0.5 rounded border border-emerald-500/30">Max:${s.highestMaxOvd}d | Tot:${s.sumTotOvd}d</span>
+                                <span class="font-bold text-emerald-400 font-mono text-xs">${s.totalKontrak} Kr</span>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    topCustContainer.innerHTML = `<span class="text-slate-500 italic text-xs">Tidak ada supplier dengan Max OVD &lt; 7 &amp; Tot OVD &lt; 7 hari</span>`;
+                }
+            } else if (customerViewMode === 'WORST_SUPPLIER') {
+                titleEl.innerText = 'Top Worst Suppliers (AR > 7 Hari Terbanyak):';
+                titleEl.className = 'text-xs text-rose-400 uppercase font-bold tracking-wider';
+
+                const worstSuppliers = Object.values(supplierAging)
+                    .filter(s => s.count > 0)
+                    .sort((a, b) => b.count - a.count)
+                    .slice(0, 3);
+
+                if (worstSuppliers.length > 0) {
+                    topCustContainer.innerHTML = worstSuppliers.map((s, i) => `
+                        <div class="flex items-center justify-between gap-2 bg-slate-900/60 px-2.5 py-1.5 rounded-lg border border-rose-500/20">
+                            <span class="text-slate-200 truncate font-medium max-w-[62%]" title="${escapeHtml(s.displayName)}">${i+1}. ${escapeHtml(s.displayName)}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="text-[9px] text-rose-300 font-mono bg-rose-500/15 px-1.5 py-0.5 rounded border border-rose-500/30">Max:${s.highestMaxOvd}d | Tot:${s.sumTotOvd}d</span>
+                                <span class="font-bold text-rose-400 font-mono text-xs">${s.count}/${s.totalKontrak} Kr</span>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    topCustContainer.innerHTML = `<span class="text-emerald-400/80 italic text-xs"><i class="fa-solid fa-check-circle mr-1"></i> Tidak ada supplier dengan AR &gt; 7 Hari</span>`;
+                }
             }
 
-            const top3BrandEl = document.getElementById('ar-top3-brand');
-            const sortedBrands = Object.entries(brandArMap)
-                .filter(([, st]) => st.ar7 > 0 || st.ar30 > 0 || st.ar60 > 0)
-                .sort((a, b) => (b[1].ar7 - a[1].ar7) || (b[1].ar30 - a[1].ar30) || (b[1].ar60 - a[1].ar60))
+            const topBrands = Object.values(brandAging)
+                .filter(b => b.count > 0)
+                .sort((a, b) => b.count - a.count)
                 .slice(0, 3);
 
-            if (sortedBrands.length > 0) {
-                top3BrandEl.innerHTML = sortedBrands.map(([bName, st], idx) => `
-                    <div class="flex items-center justify-between bg-slate-900/50 px-2.5 py-1 rounded-lg border border-slate-700/40">
-                        <span class="font-semibold text-slate-200">${idx + 1}. ${escapeHtml(bName)}</span>
-                        <span class="font-mono text-[10px] text-amber-300">AR&gt;7: ${st.ar7} | &gt;30: ${st.ar30} | &gt;60: ${st.ar60}</span>
+            const topBrandContainer = document.getElementById('ar-top3-brand');
+            if (topBrands.length > 0) {
+                topBrandContainer.innerHTML = topBrands.map((b, i) => `
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-200 truncate font-medium max-w-[140px]" title="${escapeHtml(b.displayName)}">${i+1}. ${escapeHtml(b.displayName)}</span>
+                        <span class="font-bold text-amber-400 font-mono">${b.count} Kr</span>
                     </div>
                 `).join('');
             } else {
-                top3BrandEl.innerHTML = `<span class="text-slate-500 italic">Tidak ada unit AR &gt; 7 pada filter ini.</span>`;
+                topBrandContainer.innerHTML = `<span class="text-emerald-400/80 italic"><i class="fa-solid fa-check-circle mr-1"></i> 0 Akun</span>`;
             }
         }
 
         function renderCharts() {
-            const activeContracts = filteredData.filter(r => normalizeContractStatus(getFieldValue(r, 'contract_status')) === 'AC');
+            const activeContractsOnly = filteredData.filter(r => normalizeContractStatus(getFieldValue(r, 'contract_status')) === 'AC');
 
             // 1. Top 10 Customer (Kontrak Aktif)
             const custCounts = {};
-            activeContracts.forEach(r => {
-                const raw = getFieldValue(r, 'customer');
-                if (!raw) return;
-                const display = formatEntityDisplay(raw);
-                custCounts[display] = (custCounts[display] || 0) + 1;
+            activeContractsOnly.forEach(r => {
+                const rawC = getFieldValue(r, 'customer');
+                if (!rawC) return;
+                const normKey = normalizeEntityName(rawC);
+                if (!custCounts[normKey]) {
+                    custCounts[normKey] = { displayName: formatEntityDisplay(rawC), count: 0 };
+                }
+                custCounts[normKey].count += 1;
             });
-            const topCustomers = Object.entries(custCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+            const sortedCust = Object.values(custCounts).sort((a,b) => b.count - a.count).slice(0, 10);
 
             if (chartCustomer) chartCustomer.destroy();
-            const ctxCust = document.getElementById('chart-top-customer').getContext('2d');
-            chartCustomer = new Chart(ctxCust, {
+            chartCustomer = new Chart(document.getElementById('chart-top-customer').getContext('2d'), {
                 type: 'bar',
                 data: {
-                    labels: topCustomers.map(x => x[0]),
+                    labels: sortedCust.map(c => c.displayName.length > 28 ? c.displayName.substring(0, 28) + '...' : c.displayName),
                     datasets: [{
                         label: 'Kontrak Aktif',
-                        data: topCustomers.map(x => x[1]),
-                        backgroundColor: '#6366f1',
+                        data: sortedCust.map(c => c.count),
+                        backgroundColor: 'rgba(99, 102, 241, 0.85)',
                         borderRadius: 6,
-                        barThickness: 16
+                        barPercentage: 0.7
                     }]
                 },
                 options: {
                     indexAxis: 'y',
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: { backgroundColor: '#0f172a', titleColor: '#f8fafc', bodyColor: '#cbd5e1' }
-                    },
+                    plugins: { legend: { display: false } },
                     scales: {
-                        x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8', font: { size: 11 } }, beginAtZero: true },
-                        y: { grid: { display: false }, ticks: { color: '#e2e8f0', font: { size: 10, weight: '600' } } }
+                        x: { grid: { color: 'rgba(51, 65, 85, 0.3)' }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+                        y: { grid: { display: false }, ticks: { color: '#e2e8f0', font: { size: 11, weight: '600' } } }
                     }
                 }
             });
 
-            // 2. Top 10 Project Owner / Bowheer (Kontrak Aktif)
+            // 2. Top 10 Project Owner (Kontrak Aktif)
             const ownerCounts = {};
-            activeContracts.forEach(r => {
-                const raw = getFieldValue(r, 'owner');
-                if (!raw) return;
-                const display = formatEntityDisplay(raw);
-                ownerCounts[display] = (ownerCounts[display] || 0) + 1;
+            activeContractsOnly.forEach(r => {
+                const rawO = getFieldValue(r, 'owner');
+                if (!rawO) return;
+                const normKey = normalizeEntityName(rawO);
+                if (!ownerCounts[normKey]) {
+                    ownerCounts[normKey] = { displayName: formatEntityDisplay(rawO), count: 0 };
+                }
+                ownerCounts[normKey].count += 1;
             });
-            const topOwners = Object.entries(ownerCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+            const sortedOwner = Object.values(ownerCounts).sort((a,b) => b.count - a.count).slice(0, 10);
 
             if (chartOwner) chartOwner.destroy();
-            const ctxOwner = document.getElementById('chart-top-owner').getContext('2d');
-            chartOwner = new Chart(ctxOwner, {
+            chartOwner = new Chart(document.getElementById('chart-top-owner').getContext('2d'), {
                 type: 'bar',
                 data: {
-                    labels: topOwners.map(x => x[0]),
+                    labels: sortedOwner.map(o => o.displayName.length > 28 ? o.displayName.substring(0, 28) + '...' : o.displayName),
                     datasets: [{
                         label: 'Kontrak Aktif',
-                        data: topOwners.map(x => x[1]),
-                        backgroundColor: '#10b981',
+                        data: sortedOwner.map(o => o.count),
+                        backgroundColor: 'rgba(16, 185, 129, 0.85)',
                         borderRadius: 6,
-                        barThickness: 16
+                        barPercentage: 0.7
                     }]
                 },
                 options: {
                     indexAxis: 'y',
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: { backgroundColor: '#0f172a', titleColor: '#f8fafc', bodyColor: '#cbd5e1' }
-                    },
+                    plugins: { legend: { display: false } },
                     scales: {
-                        x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8', font: { size: 11 } }, beginAtZero: true },
-                        y: { grid: { display: false }, ticks: { color: '#e2e8f0', font: { size: 10, weight: '600' } } }
+                        x: { grid: { color: 'rgba(51, 65, 85, 0.3)' }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+                        y: { grid: { display: false }, ticks: { color: '#e2e8f0', font: { size: 11, weight: '600' } } }
                     }
                 }
             });
 
-            // 3. Distribusi Segment Industry (Kontrak Aktif)
+            // 3. Segment Industry (Kontrak Aktif)
             const segCounts = {};
-            activeContracts.forEach(r => {
-                const seg = getFieldValue(r, 'segment');
-                if (!seg) return;
-                segCounts[seg] = (segCounts[seg] || 0) + 1;
+            activeContractsOnly.forEach(r => {
+                const s = getFieldValue(r, 'segment');
+                if (s) segCounts[s] = (segCounts[s] || 0) + 1;
             });
-            const sortedSegs = Object.entries(segCounts).sort((a, b) => b[1] - a[1]);
-            const segTotal = sortedSegs.reduce((acc, x) => acc + x[1], 0);
-            const segColors = ['#6366f1', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#8b5cf6', '#f43f5e', '#84cc16'];
+            const sortedSeg = Object.entries(segCounts).sort((a,b) => b[1] - a[1]);
+            const segColors = ['#6366f1', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#8b5cf6', '#f43f5e', '#14b8a6'];
 
             if (chartSegment) chartSegment.destroy();
-            const ctxSeg = document.getElementById('chart-segment').getContext('2d');
-            chartSegment = new Chart(ctxSeg, {
+            chartSegment = new Chart(document.getElementById('chart-segment').getContext('2d'), {
                 type: 'doughnut',
                 data: {
-                    labels: sortedSegs.map(x => x[0]),
+                    labels: sortedSeg.map(s => s[0]),
                     datasets: [{
-                        data: sortedSegs.map(x => x[1]),
-                        backgroundColor: sortedSegs.map((_, i) => segColors[i % segColors.length]),
-                        borderColor: '#1e293b',
-                        borderWidth: 2
+                        data: sortedSeg.map(s => s[1]),
+                        backgroundColor: segColors,
+                        borderWidth: 2,
+                        borderColor: '#1e293b'
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    cutout: '62%',
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: { backgroundColor: '#0f172a' }
-                    }
+                    cutout: '65%',
+                    plugins: { legend: { display: false } }
                 }
             });
 
-            const segLegendEl = document.getElementById('segment-legend');
-            if (sortedSegs.length > 0) {
-                segLegendEl.innerHTML = sortedSegs.map(([segName, cnt], idx) => {
-                    const pct = segTotal > 0 ? ((cnt / segTotal) * 100).toFixed(1) : '0.0';
-                    const color = segColors[idx % segColors.length];
-                    return `
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2 truncate">
-                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${color}"></span>
-                                <span class="text-slate-300 truncate" title="${escapeHtml(segName)}">${escapeHtml(segName)}</span>
-                            </div>
-                            <span class="font-mono text-slate-200 font-semibold shrink-0">${cnt} (${pct}%)</span>
+            const totalSeg = sortedSeg.reduce((acc, s) => acc + s[1], 0);
+            document.getElementById('segment-legend').innerHTML = sortedSeg.map((s, idx) => {
+                const pct = totalSeg > 0 ? ((s[1]/totalSeg)*100).toFixed(1) : 0;
+                const color = segColors[idx % segColors.length];
+                return `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2 truncate pr-2">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${color}"></span>
+                            <span class="text-slate-300 truncate">${escapeHtml(s[0])}</span>
                         </div>
-                    `;
-                }).join('');
-            } else {
-                segLegendEl.innerHTML = `<p class="text-slate-500 italic text-center">Belum ada data segment aktif.</p>`;
-            }
+                        <span class="font-bold text-white shrink-0 font-mono">${s[1]} (${pct}%)</span>
+                    </div>
+                `;
+            }).join('');
         }
 
         function renderWilayahChart() {
-            const dataset = currentProvFilter === 'ALL'
+            const targetWilayahData = currentProvFilter === 'ALL'
                 ? filteredData
                 : filteredData.filter(r => normalizeContractStatus(getFieldValue(r, 'contract_status')) === currentProvFilter);
 
-            const provCounts = {};
-            dataset.forEach(r => {
-                const lok = getFieldValue(r, 'lokasi') || 'Lainnya';
-                provCounts[lok] = (provCounts[lok] || 0) + 1;
+            const lokCounts = {};
+            targetWilayahData.forEach(r => {
+                const l = getFieldValue(r, 'lokasi');
+                if (l) lokCounts[l] = (lokCounts[l] || 0) + 1;
             });
-
-            const topProvs = Object.entries(provCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+            const sortedLok = Object.entries(lokCounts).sort((a,b) => b[1] - a[1]).slice(0, 10);
 
             if (chartWilayah) chartWilayah.destroy();
-            const ctxWil = document.getElementById('chart-sebaran-wilayah').getContext('2d');
-            chartWilayah = new Chart(ctxWil, {
+            chartWilayah = new Chart(document.getElementById('chart-sebaran-wilayah').getContext('2d'), {
                 type: 'bar',
                 data: {
-                    labels: topProvs.map(x => x[0]),
+                    labels: sortedLok.map(l => l[0]),
                     datasets: [{
-                        label: `Jumlah Kontrak (${currentProvFilter})`,
-                        data: topProvs.map(x => x[1]),
-                        backgroundColor: '#06b6d4',
+                        label: `Jumlah Kontrak Provinsi (${currentProvFilter})`,
+                        data: sortedLok.map(l => l[1]),
+                        backgroundColor: 'rgba(6, 182, 212, 0.85)',
                         borderRadius: 6,
-                        maxBarThickness: 38
+                        barPercentage: 0.55
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: { backgroundColor: '#0f172a' }
-                    },
+                    plugins: { legend: { display: false } },
                     scales: {
-                        x: { grid: { display: false }, ticks: { color: '#cbd5e1', font: { size: 10 } } },
-                        y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8', font: { size: 11 } }, beginAtZero: true }
+                        y: { beginAtZero: true, grid: { color: 'rgba(51, 65, 85, 0.3)' }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+                        x: { grid: { display: false }, ticks: { color: '#e2e8f0', font: { size: 11, weight: '600' } } }
                     }
                 }
             });
@@ -1994,98 +2048,94 @@
 
         function renderTable() {
             const tbody = document.getElementById('table-body');
-            const countBadge = document.getElementById('table-row-count');
-            countBadge.innerText = `${filteredData.length} Baris`;
+            document.getElementById('table-row-count').innerText = `${filteredData.length} Baris`;
 
             if (filteredData.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="13" class="px-4 py-8 text-center text-slate-500 italic">Tidak ada data sesuai filter yang dipilih.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="13" class="px-4 py-8 text-center text-slate-400">Tidak ada data yang sesuai dengan filter.</td></tr>`;
                 return;
             }
 
-            const displayRows = filteredData.slice(0, 250);
-            tbody.innerHTML = displayRows.map((row, idx) => {
-                const noKontrak = getFieldValue(row, 'no_kontrak') || '-';
-                const caName = getFieldValue(row, 'ca_name') || '-';
-                const cust = formatEntityDisplay(getFieldValue(row, 'customer') || '-');
-                const ovd = getFieldValue(row, 'ovd_days');
-                const maxOvd = getFieldValue(row, 'max_ovd');
-                const supp = getFieldValue(row, 'supplier') || '-';
-                const brand = getFieldValue(row, 'brand_unit') || '-';
-                const prod = getFieldValue(row, 'product') || '-';
+            tbody.innerHTML = filteredData.slice(0, 150).map((row, idx) => {
                 const status = normalizeContractStatus(getFieldValue(row, 'contract_status'));
-                const owner = formatEntityDisplay(getFieldValue(row, 'owner') || '-');
-                const seg = getFieldValue(row, 'segment') || '-';
-                const lokasi = getFieldValue(row, 'lokasi') || '-';
+                let badgeClass = 'bg-slate-700 text-slate-200 border-slate-600';
+                let statusLabel = status;
 
-                let statusBadge = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30';
-                if (status === 'CL') statusBadge = 'bg-slate-600/30 text-slate-300 border-slate-500/30';
-                else if (status === 'PT') statusBadge = 'bg-blue-500/20 text-blue-300 border-blue-500/30';
-                else if (status === 'RP') statusBadge = 'bg-rose-500/20 text-rose-300 border-rose-500/30';
+                if (status === 'AC') { badgeClass = 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'; statusLabel = 'AC (Active)'; }
+                else if (status === 'CL') { badgeClass = 'bg-slate-600/30 text-slate-300 border-slate-500/40'; statusLabel = 'CL (Closed)'; }
+                else if (status === 'PT') { badgeClass = 'bg-blue-500/20 text-blue-400 border-blue-500/30'; statusLabel = 'PT (Paid)'; }
+                else if (status === 'RP') { badgeClass = 'bg-rose-500/20 text-rose-400 border-rose-500/30'; statusLabel = 'RP (Repo)'; }
 
-                const ovdColor = ovd >= 30 ? 'text-rose-400 font-extrabold'
-                    : ovd >= 20 ? 'text-orange-400 font-bold'
-                    : ovd > 7 ? 'text-amber-400 font-semibold'
-                    : 'text-slate-300';
+                const ovdVal = getFieldValue(row, 'ovd_days');
+                const maxOvdVal = getFieldValue(row, 'max_ovd');
+                let ovdColor = 'text-slate-400';
+                if (ovdVal > 60) ovdColor = 'text-rose-400 font-extrabold';
+                else if (ovdVal >= 30) ovdColor = 'text-rose-400 font-bold';
+                else if (ovdVal >= 20) ovdColor = 'text-orange-400 font-extrabold';
+                else if (ovdVal > 7) ovdColor = 'text-amber-400 font-bold';
+
+                let maxOvdColor = 'text-slate-400';
+                if (maxOvdVal > 60) maxOvdColor = 'text-rose-400 font-bold';
+                else if (maxOvdVal > 30) maxOvdColor = 'text-amber-400 font-bold';
+                else if (maxOvdVal > 7) maxOvdColor = 'text-yellow-400';
+
+                const isWarnRow = status === 'AC' && ovdVal >= 20 && ovdVal < 30;
+                const rowClass = isWarnRow ? 'bg-amber-950/20 hover:bg-amber-950/40 transition' : 'hover:bg-slate-700/40 transition';
 
                 return `
-                    <tr class="hover:bg-slate-700/40 transition">
-                        <td class="px-3 py-2 font-mono text-slate-500">${idx + 1}</td>
-                        <td class="px-3 py-2 font-mono text-cyan-400 whitespace-nowrap">${escapeHtml(noKontrak)}</td>
-                        <td class="px-3 py-2 text-indigo-300 font-medium whitespace-nowrap">${escapeHtml(caName)}</td>
-                        <td class="px-3 py-2 font-semibold text-white">${escapeHtml(cust)}</td>
-                        <td class="px-3 py-2 text-center font-mono ${ovdColor}">${ovd}</td>
-                        <td class="px-3 py-2 text-center font-mono text-slate-400">${maxOvd}</td>
-                        <td class="px-3 py-2 text-slate-300">${escapeHtml(supp)}</td>
-                        <td class="px-3 py-2 text-slate-300">${escapeHtml(brand)}</td>
-                        <td class="px-3 py-2 text-slate-300">${escapeHtml(prod)}</td>
-                        <td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold border ${statusBadge}">${status}</span></td>
-                        <td class="px-3 py-2 text-emerald-300 font-medium">${escapeHtml(owner)}</td>
-                        <td class="px-3 py-2 text-fuchsia-300">${escapeHtml(seg)}</td>
-                        <td class="px-3 py-2 text-slate-300">${escapeHtml(lokasi)}</td>
+                    <tr class="${rowClass}">
+                        <td class="px-3 py-2.5 text-slate-400 font-mono text-[11px]">${idx + 1}</td>
+                        <td class="px-3 py-2.5 font-mono text-indigo-300 text-[11px] font-semibold">
+                            ${escapeHtml(getFieldValue(row, 'no_kontrak') || '-')}
+                            ${isWarnRow ? '<span class="ml-1 px-1.5 py-0.2 rounded bg-amber-500/30 text-amber-300 text-[9px] font-bold">WARN</span>' : ''}
+                        </td>
+                        <td class="px-3 py-2.5 text-slate-200 font-semibold">${escapeHtml(getFieldValue(row, 'ca_name'))}</td>
+                        <td class="px-3 py-2.5 font-bold text-white">${escapeHtml(formatEntityDisplay(getFieldValue(row, 'customer') || '-'))}</td>
+                        <td class="px-3 py-2.5 text-center font-mono ${ovdColor}">${ovdVal}</td>
+                        <td class="px-3 py-2.5 text-center font-mono ${maxOvdColor}">${maxOvdVal}</td>
+                        <td class="px-3 py-2.5 text-slate-300">${escapeHtml(formatEntityDisplay(getFieldValue(row, 'supplier') || '-'))}</td>
+                        <td class="px-3 py-2.5 text-slate-200 font-semibold">${escapeHtml(getFieldValue(row, 'brand_unit'))}</td>
+                        <td class="px-3 py-2.5 text-indigo-300 font-medium">${escapeHtml(getFieldValue(row, 'product'))}</td>
+                        <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${badgeClass}">${statusLabel}</span></td>
+                        <td class="px-3 py-2.5 font-semibold text-emerald-300">${escapeHtml(formatEntityDisplay(getFieldValue(row, 'owner') || '-'))}</td>
+                        <td class="px-3 py-2.5 text-slate-300">${escapeHtml(getFieldValue(row, 'segment') || '-')}</td>
+                        <td class="px-3 py-2.5 text-cyan-300 font-medium">${escapeHtml(getFieldValue(row, 'lokasi') || '-')}</td>
                     </tr>
                 `;
             }).join('');
-
-            if (filteredData.length > 250) {
-                tbody.innerHTML += `
-                    <tr>
-                        <td colspan="13" class="px-4 py-3 text-center text-xs text-slate-400 bg-slate-900/60">
-                            Menampilkan 250 dari ${filteredData.length} baris. Gunakan filter di atas atau klik <strong>Export CSV</strong> untuk mengunduh seluruh data.
-                        </td>
-                    </tr>
-                `;
-            }
         }
 
         function exportToCSV() {
-            if (!filteredData || filteredData.length === 0) return;
-            const exportRows = filteredData.map((row, idx) => ({
-                No: idx + 1,
-                NO_KONTRAK: getFieldValue(row, 'no_kontrak'),
-                CREDIT_ANALYST: getFieldValue(row, 'ca_name'),
-                NAMA_CUSTOMER: formatEntityDisplay(getFieldValue(row, 'customer')),
-                OVD_DAYS: getFieldValue(row, 'ovd_days'),
-                MAX_OVD: getFieldValue(row, 'max_ovd'),
-                TOT_OVD: getFieldValue(row, 'tot_ovd'),
-                SUPPLIER: getFieldValue(row, 'supplier'),
-                BRAND_UNIT: getFieldValue(row, 'brand_unit'),
-                PRODUCT: getFieldValue(row, 'product'),
-                CONTRACT_STATUS: normalizeContractStatus(getFieldValue(row, 'contract_status')),
-                AF_KONTRAK: parseCurrencyNumber(getFieldValue(row, 'af_kontrak')),
-                AF_OUTSTANDING: parseCurrencyNumber(getFieldValue(row, 'outstanding')),
-                PROJECT_OWNER: formatEntityDisplay(getFieldValue(row, 'owner')),
-                SEGMENT: getFieldValue(row, 'segment'),
-                PROVINSI_LOKASI: getFieldValue(row, 'lokasi')
-            }));
+            const csvRows = [
+                ['NO KONTRAK', 'CREDIT ANALYST (CA)', 'NAMA CUSTOMER', 'OVD DAYS', 'MAX OVD', 'TOT OVD', 'SUPPLIER', 'BRAND / UNIT', 'PRODUCT', 'CONTRACT STATUS', 'PROJECT OWNER', 'SEGMENT', 'PROVINSI (KOLOM M)', 'AF KONTRAK', 'AF OUTSTANDING']
+            ];
 
-            const csv = Papa.unparse(exportRows);
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            filteredData.forEach(r => {
+                csvRows.push([
+                    `"${getFieldValue(r, 'no_kontrak')}"`,
+                    `"${getFieldValue(r, 'ca_name')}"`,
+                    `"${formatEntityDisplay(getFieldValue(r, 'customer'))}"`,
+                    `"${getFieldValue(r, 'ovd_days')}"`,
+                    `"${getFieldValue(r, 'max_ovd')}"`,
+                    `"${getFieldValue(r, 'tot_ovd')}"`,
+                    `"${formatEntityDisplay(getFieldValue(r, 'supplier'))}"`,
+                    `"${getFieldValue(r, 'brand_unit')}"`,
+                    `"${getFieldValue(r, 'product')}"`,
+                    `"${normalizeContractStatus(getFieldValue(r, 'contract_status'))}"`,
+                    `"${formatEntityDisplay(getFieldValue(r, 'owner'))}"`,
+                    `"${getFieldValue(r, 'segment')}"`,
+                    `"${getFieldValue(r, 'lokasi')}"`,
+                    `"${parseCurrencyNumber(getFieldValue(r, 'af_kontrak'))}"`,
+                    `"${parseCurrencyNumber(getFieldValue(r, 'outstanding'))}"`
+                ]);
+            });
+
+            const csvString = csvRows.map(e => e.join(',')).join('\n');
+            const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `Dashboard_Monitoring_CA_${new Date().toISOString().slice(0, 10)}.csv`;
-            link.click();
-            URL.revokeObjectURL(url);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Portofolio_AR_Monitoring_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
         }
     </script>
 </body>
