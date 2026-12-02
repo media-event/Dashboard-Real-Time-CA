@@ -247,7 +247,7 @@
             </div>
         </section>
 
-        <!-- 4 CONTRACT STATUS CARDS (AC, CL, PT, RP - SUMBER: AR INFO) -->
+        <!-- 4 CONTRACT STATUS CARDS (AC, CL, PT, RP - SUMBER: AR INFO KOLOM AH CONTRACT_STATUS) -->
         <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <!-- CARD AC -->
             <div id="card-status-ac" class="bg-slate-800/70 border border-emerald-500/30 rounded-2xl p-4 flex flex-col justify-between transition">
@@ -299,10 +299,14 @@
                     <h3 id="kpi-status-cl" class="text-2xl font-bold text-white mt-1">0</h3>
                     <p id="kpi-status-cl-sub" class="text-[11px] text-slate-400 mt-0.5">0% dari Total Kontrak</p>
 
-                    <div class="mt-2 pt-1.5 border-t border-slate-600/40 text-[10px]">
+                    <div class="mt-2 pt-1.5 border-t border-slate-600/40 space-y-0.5 text-[10px]">
                         <div class="flex justify-between gap-2">
                             <span class="text-slate-400">Total AF Kontrak:</span>
                             <span id="kpi-cl-af" class="font-bold text-slate-200 font-mono">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-400">Total Outstanding:</span>
+                            <span id="kpi-cl-outstanding" class="font-bold text-slate-200 font-mono">Rp 0 (<span id="kpi-cl-os-pct">0%</span>)</span>
                         </div>
                     </div>
                 </div>
@@ -853,9 +857,16 @@
             if (fieldType === 'ar60' || fieldType === 'ar90') return getFieldValue(row, 'ovd_days') > 60 ? 1 : 0;
 
             if (fieldType === 'contract_status') {
-                // Untuk KPI Card status, Aging AR, dan Tabel Database: ambil langsung dari AR Info
-                const key = keys.find(k => /^CONTRACT_STATUS$|^STATUS_AGREE$/i.test(k.trim())) || keys[33];
-                return key && row[key] ? String(row[key]).trim() : '';
+                // Prioritaskan Kolom AH (CONTRACT_STATUS) di AR Info terlebih dahulu sebelum Kolom AG (STATUS_AGREE)
+                const contractStatusKey = keys.find(k => /^CONTRACT_STATUS$|^CONTRACT STATUS$/i.test(k.trim()));
+                if (contractStatusKey && row[contractStatusKey] && String(row[contractStatusKey]).trim() !== '') {
+                    return String(row[contractStatusKey]).trim();
+                }
+                if (row.__cols && row.__cols[33] && String(row.__cols[33]).trim() !== '') {
+                    return String(row.__cols[33]).trim();
+                }
+                const statusAgreeKey = keys.find(k => /^STATUS_AGREE$/i.test(k.trim()));
+                return statusAgreeKey && row[statusAgreeKey] ? String(row[statusAgreeKey]).trim() : '';
             }
 
             if (fieldType === 'af_kontrak') {
@@ -1107,7 +1118,6 @@
 
                         const cleanOwner = (ownerVal && ownerVal !== '-' && ownerVal !== '0' && ownerVal.toLowerCase() !== 'null') ? ownerVal : '';
 
-                        // Lewati baris kosong tanpa nomor kontrak maupun metadata
                         if (!rawKontrak && !cleanOwner && !provVal && !segVal) continue;
 
                         const normStatus = rawStatusVal ? normalizeContractStatus(rawStatusVal) : 'AC';
@@ -1633,7 +1643,7 @@
 
             const statusProductBreakdown = { AC: {}, CL: {}, PT: {}, RP: {} };
 
-            // KPI Card dihitung dari filteredData (AR Info)
+            // KPI Card dihitung dari filteredData (AR Info - Kolom AH CONTRACT_STATUS)
             filteredData.forEach(row => {
                 const cName = getFieldValue(row, 'customer');
                 if (cName) uniqueCustomers.add(normalizeEntityName(cName));
@@ -1770,6 +1780,8 @@
             document.getElementById('kpi-status-cl').innerText = countCL;
             document.getElementById('kpi-status-cl-sub').innerText = `${totalKontrak > 0 ? ((countCL/totalKontrak)*100).toFixed(1) : 0}% dari Total Kontrak`;
             document.getElementById('kpi-cl-af').innerText = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(sumAfCL);
+            const clOsPct = sumAfCL > 0 ? ((sumOutstandingCL / sumAfCL) * 100).toFixed(1) : '0';
+            document.getElementById('kpi-cl-outstanding').innerHTML = `${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(sumOutstandingCL)} (<span id="kpi-cl-os-pct">${clOsPct}%</span>)`;
             renderStatusProductBreakdown('cl-product-breakdown', statusProductBreakdown.CL, 'slate');
 
             document.getElementById('kpi-status-pt').innerText = countPT;
