@@ -52,7 +52,7 @@
             </div>
 
             <div class="flex items-center gap-2.5 flex-wrap">
-                <div class="flex items-center gap-2 bg-slate-900 border border-slate-700/80 px-3 py-1.5 rounded-xl text-xs">
+                <div id="sync-status-wrapper" title="Status koneksi live Google Sheets" class="flex items-center gap-2 bg-slate-900 border border-slate-700/80 px-3 py-1.5 rounded-xl text-xs cursor-help">
                     <span id="sync-status-indicator" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
                     <span id="sync-status-text" class="text-slate-300 font-medium">Menghubungkan...</span>
                 </div>
@@ -562,12 +562,20 @@
 
     <script>
         const SPREADSHEET_ID = '1VUCL0zZIhNrc6X3bhWJL_hIDrKnhZXJm38DPCM2YHMU';
-        const GID_AR_INFO = '1098227073';         // Sumber utama: AR Info
-        const GID_DATA_CREDIT = '0';              // GID tab DATA CREDIT (isi angka #gid=... dari URL jika bukan 0)
-        const SHEET_DATA_CREDIT = 'DATA CREDIT';  // Nama tab DATA CREDIT
+        const GID_AR_INFO = '1098227073';
+        const CANDIDATE_CREDIT_SHEETS = [
+            'DATA CREDIT',
+            'DATA CREDIT ',
+            'Data Credit',
+            'DATA_CREDIT',
+            'Database Bowheer',
+            'BOWHEER',
+            'Data_Bowheer'
+        ];
+        const CANDIDATE_CREDIT_GIDS = ['0', '1', '2', '3', '4', '5'];
 
         let rawData = [];
-        let creditMetaMap = {};                   // Mapping normalized NO_KONTRAK -> { owner, segment, lokasi }
+        let creditMetaMap = {};
         let filteredData = [];
         let warningAccounts = [];
         let modalDisplayAccounts = [];
@@ -595,12 +603,26 @@
         }
 
         function normalizeKontrakKey(val) {
-            if (!val) return '';
+            if (val === null || val === undefined) return '';
             return String(val)
                 .trim()
                 .toUpperCase()
-                .replace(/\s+/g, '')
-                .replace(/^'/, '');
+                .replace(/^'+/, '')
+                .replace(/\s+/g, '');
+        }
+
+        function buildKontrakKeyVariants(val) {
+            const base = normalizeKontrakKey(val);
+            if (!base) return [];
+            const variants = new Set([base]);
+            const alnumOnly = base.replace(/[^A-Z0-9]/g, '');
+            if (alnumOnly) variants.add(alnumOnly);
+            const digitsOnly = base.replace(/\D/g, '');
+            if (digitsOnly.length >= 6) {
+                variants.add(digitsOnly);
+                variants.add(digitsOnly.replace(/^0+/, ''));
+            }
+            return [...variants];
         }
 
         function parseCurrencyNumber(valStr) {
@@ -689,20 +711,17 @@
 
         function lookupCreditMeta(noKontrakRaw) {
             if (!noKontrakRaw) return null;
-            const norm = normalizeKontrakKey(noKontrakRaw);
-            if (creditMetaMap[norm]) return creditMetaMap[norm];
-
-            const compact = norm.replace(/[^A-Z0-9]/g, '');
-            if (compact && creditMetaMap[compact]) return creditMetaMap[compact];
+            const variants = buildKontrakKeyVariants(noKontrakRaw);
+            for (const key of variants) {
+                if (creditMetaMap[key]) return creditMetaMap[key];
+            }
             return null;
         }
 
-        // EXTRACTOR UTAMA DARI SHEET AR INFO + PENGAYAAN METADATA DATA CREDIT
         function getFieldValue(row, fieldType) {
             if (!row) return '';
             const keys = Object.keys(row).filter(k => k !== '__cols');
 
-            // Kolom C (Index 2): NO_KONTRAK
             const noKontrakRaw = (() => {
                 const key = keys.find(k => /^NO_KONTRAK$|^NO KONTRAK$/i.test(k.trim())) || keys[2];
                 return key && row[key] ? String(row[key]).trim() : '';
@@ -714,34 +733,29 @@
                 return noKontrakRaw;
             }
 
-            // Kolom AY (Index 50): USER_CA
             if (fieldType === 'ca_name') {
                 const key = keys.find(k => /^USER_CA$|CREDIT_ANALYST|NAMA_CA/i.test(k.trim())) || keys[50];
                 const val = key && row[key] ? String(row[key]).trim() : '';
                 return val && val !== '-' ? val : 'Unassigned';
             }
 
-            // Kolom E (Index 4): NAMA_CUSTOMER
             if (fieldType === 'customer') {
                 const key = keys.find(k => /^NAMA_CUSTOMER$|^NAMA CUSTOMER$|^CUSTOMER$/i.test(k.trim())) || keys[4];
                 return key && row[key] ? String(row[key]).trim() : '';
             }
 
-            // Kolom AU (Index 46): SUPPLIER_NAME
             if (fieldType === 'supplier') {
                 const key = keys.find(k => /^SUPPLIER_NAME$|^NAMA_SUPPLIER$|^SUPPLIER$/i.test(k.trim())) || keys[46];
                 const val = key && row[key] ? String(row[key]).trim() : '';
                 return val !== '-' ? val : '';
             }
 
-            // Kolom F (Index 5): OBJ (Product: ABF, Factoring, dll.)
             if (fieldType === 'product') {
                 const key = keys.find(k => /^OBJ$|^Product$/i.test(k.trim())) || keys[5];
                 const val = key && row[key] ? String(row[key]).trim() : '';
                 return val && val !== '-' ? val : 'OTHER';
             }
 
-            // Kolom G (Index 6): BTM (Brand / Tipe Unit)
             if (fieldType === 'brand_unit') {
                 const key = keys.find(k => /^BTM$|^Brand$|^NAMA_UNIT$/i.test(k.trim())) || keys[6];
                 let val = key && row[key] ? String(row[key]).trim() : '';
@@ -759,15 +773,13 @@
                 return val || '-';
             }
 
-            // Project Owner / Bowheer (diambil dari mapping DATA CREDIT)
             if (fieldType === 'owner') {
                 if (metaMatch && metaMatch.owner) return metaMatch.owner;
-                const key = keys.find(k => /Project Owner|PROJECT_OWNER|BOWHEER|OWNER/i.test(k.trim()));
+                const key = keys.find(k => /Project Owner|Direct Bowheer|PROJECT_OWNER|BOWHEER|OWNER/i.test(k.trim()));
                 const val = key && row[key] ? String(row[key]).trim() : '';
                 return val && val !== '-' ? val : '';
             }
 
-            // Provinsi / Lokasi (prioritas Provinsi dari DATA CREDIT, fallback CITY Kolom AP / Index 41)
             if (fieldType === 'lokasi') {
                 if (metaMatch && metaMatch.lokasi) return metaMatch.lokasi;
                 const key = keys.find(k => /Lokasi Project \(Provinsi\)|PROVINSI|^CITY$/i.test(k.trim())) || keys[41];
@@ -775,61 +787,46 @@
                 return val && val !== '-' ? val : 'Lainnya';
             }
 
-            // Segment Industry (diambil dari mapping DATA CREDIT)
             if (fieldType === 'segment') {
                 if (metaMatch && metaMatch.segment) return metaMatch.segment;
                 const key = keys.find(k => /^Segment$|^SEGMENT$|INDUSTRI|SEKTOR/i.test(k.trim()));
                 return key && row[key] ? normalizeSegmentName(row[key]) : '';
             }
 
-            // Kolom Y (Index 24): OVD_DAYS
             if (fieldType === 'ovd_days') {
                 const key = keys.find(k => /^OVD_DAYS$|^OVD DAYS$/i.test(k.trim())) || keys[24];
                 return key ? parseNumberOnly(row[key]) : 0;
             }
 
-            // Kolom Z (Index 25): MAX_OVD
             if (fieldType === 'max_ovd') {
                 const key = keys.find(k => /^MAX_OVD$|^MAX OVD$/i.test(k.trim())) || keys[25];
                 return key ? parseNumberOnly(row[key]) : 0;
             }
 
-            // Kolom AA (Index 26): TOT_OVD
             if (fieldType === 'tot_ovd') {
                 const key = keys.find(k => /^TOT_OVD$|^TOT OVD$/i.test(k.trim())) || keys[26];
                 return key ? parseNumberOnly(row[key]) : 0;
             }
 
-            // Bucket AR berdasarkan OVD_DAYS berjalan (Kolom Y)
-            if (fieldType === 'ar7') {
-                return getFieldValue(row, 'ovd_days') > 7 ? 1 : 0;
-            }
-            if (fieldType === 'ar30') {
-                return getFieldValue(row, 'ovd_days') > 30 ? 1 : 0;
-            }
-            if (fieldType === 'ar60' || fieldType === 'ar90') {
-                return getFieldValue(row, 'ovd_days') > 60 ? 1 : 0;
-            }
+            if (fieldType === 'ar7') return getFieldValue(row, 'ovd_days') > 7 ? 1 : 0;
+            if (fieldType === 'ar30') return getFieldValue(row, 'ovd_days') > 30 ? 1 : 0;
+            if (fieldType === 'ar60' || fieldType === 'ar90') return getFieldValue(row, 'ovd_days') > 60 ? 1 : 0;
 
-            // Kolom AH (Index 33): CONTRACT_STATUS
             if (fieldType === 'contract_status') {
-                const key = keys.find(k => /^CONTRACT_STATUS$/i.test(k.trim())) || keys[33];
+                const key = keys.find(k => /^CONTRACT_STATUS$|^STATUS_AGREE$/i.test(k.trim())) || keys[33];
                 return key && row[key] ? String(row[key]).trim() : '';
             }
 
-            // Kolom M (Index 12): AF_KONTRAK
             if (fieldType === 'af_kontrak') {
                 const key = keys.find(k => /^AF_KONTRAK$|^AF Kontrak$/i.test(k.trim())) || keys[12];
                 return key && row[key] ? String(row[key]).trim() : '0';
             }
 
-            // Kolom O (Index 14): AFOUT (AF Outstanding)
             if (fieldType === 'outstanding') {
                 const key = keys.find(k => /^AFOUT$|^AF_OUTSTANDING$|^AF Outstanding$|^OUTSTANDING$/i.test(k.trim())) || keys[14];
                 return key && row[key] ? String(row[key]).trim() : '0';
             }
 
-            // Kolom S (Index 18): TGL_BOOKING atau Kolom R (Index 17): CONTRACT_DATE
             if (fieldType === 'contract_date') {
                 const key = keys.find(k => /^TGL_BOOKING$|^CONTRACT_DATE$|Tanggal Booking/i.test(k.trim())) || keys[18] || keys[17];
                 return key && row[key] ? String(row[key]).trim() : '';
@@ -847,7 +844,14 @@
             return 'AC';
         }
 
-        // JSONP FALLBACK (LOLOS CORS WALAUPUN FILE DIBUKA LOKAL VIA file://)
+        function isValidCreditMatrix(matrix) {
+            if (!matrix || matrix.length < 2) return false;
+            const topSample = matrix.slice(0, 8).map(r => r.join('|')).join(' ').toUpperCase();
+            const hasOwnerOrSegment = topSample.includes('OWNER') || topSample.includes('BOWHEER') || topSample.includes('SEGMENT');
+            const hasKontrak = topSample.includes('KONTRAK') || topSample.includes('AGREE') || matrix.length > 30;
+            return hasOwnerOrSegment && hasKontrak;
+        }
+
         function fetchGvizJsonp(queryParams, requireCreditCols = false) {
             return new Promise((resolve) => {
                 const callbackName = 'gvizCb_' + Math.random().toString(36).substring(2, 10);
@@ -886,12 +890,9 @@
                         });
 
                         if (matrix.length > 1) {
-                            if (requireCreditCols) {
-                                const sampleJoined = matrix.slice(0, 6).map(r => r.join('|')).join(' ').toUpperCase();
-                                if (!sampleJoined.includes('OWNER') && !sampleJoined.includes('BOWHEER') && !sampleJoined.includes('SEGMENT')) {
-                                    resolve([]);
-                                    return;
-                                }
+                            if (requireCreditCols && !isValidCreditMatrix(matrix)) {
+                                resolve([]);
+                                return;
                             }
                             resolve(matrix);
                             return;
@@ -912,11 +913,9 @@
             });
         }
 
-        // MULTI-FALLBACK CSV + JSONP FETCHER
         async function fetchCsvRowsMultiFallback(candidateUrls, jsonpQueries = [], requireCreditCols = false) {
             const isLocalFile = window.location.protocol === 'file:';
 
-            // Jika dibuka langsung dari folder lokal (file://), gunakan JSONP lebih dulu agar tidak kena blokir CORS
             if (isLocalFile) {
                 for (const qParam of jsonpQueries) {
                     const matrix = await fetchGvizJsonp(qParam, requireCreditCols);
@@ -939,11 +938,8 @@
                         skipEmptyLines: 'greedy'
                     });
                     if (parsed && parsed.data && parsed.data.length > 1) {
-                        if (requireCreditCols) {
-                            const sampleJoined = parsed.data.slice(0, 6).map(r => r.join('|')).join(' ').toUpperCase();
-                            if (!sampleJoined.includes('OWNER') && !sampleJoined.includes('BOWHEER') && !sampleJoined.includes('SEGMENT')) {
-                                continue;
-                            }
+                        if (requireCreditCols && !isValidCreditMatrix(parsed.data)) {
+                            continue;
                         }
                         return parsed.data;
                     }
@@ -952,7 +948,6 @@
                 }
             }
 
-            // Fallback JSONP jika semua fetch CSV gagal
             for (const qParam of jsonpQueries) {
                 const matrix = await fetchGvizJsonp(qParam, requireCreditCols);
                 if (matrix && matrix.length > 1) {
@@ -985,28 +980,29 @@
 
         async function fetchGoogleSheetData() {
             updateSyncUI('loading', 'Memuat AR Info & Data Credit...');
-            const encodedCreditSheet = encodeURIComponent(SHEET_DATA_CREDIT);
 
             const arCandidateUrls = [
                 `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&gid=${GID_AR_INFO}`,
                 `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${GID_AR_INFO}`
             ];
+            const arJsonpQueries = [`gid=${GID_AR_INFO}`];
 
-            const arJsonpQueries = [
-                `gid=${GID_AR_INFO}`
-            ];
+            // Susun kandidat URL untuk tab DATA CREDIT / Bowheer (nama sheet & GID)
+            const creditCandidateUrls = [];
+            const creditJsonpQueries = [];
 
-            const creditCandidateUrls = [
-                `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodedCreditSheet}`,
-                `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodedCreditSheet}&tq=${encodeURIComponent('select *')}`,
-                `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${GID_DATA_CREDIT}`,
-                `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&gid=${GID_DATA_CREDIT}`
-            ];
+            CANDIDATE_CREDIT_SHEETS.forEach(sheetName => {
+                const enc = encodeURIComponent(sheetName);
+                creditCandidateUrls.push(`https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=${enc}`);
+                creditJsonpQueries.push(`sheet=${enc}`);
+            });
 
-            const creditJsonpQueries = [
-                `sheet=${encodedCreditSheet}`,
-                `gid=${GID_DATA_CREDIT}`
-            ];
+            CANDIDATE_CREDIT_GIDS.forEach(gidVal => {
+                if (gidVal === GID_AR_INFO) return;
+                creditCandidateUrls.push(`https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${gidVal}`);
+                creditCandidateUrls.push(`https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&gid=${gidVal}`);
+                creditJsonpQueries.push(`gid=${gidVal}`);
+            });
 
             try {
                 const [arMatrix, creditMatrix] = await Promise.all([
@@ -1016,20 +1012,21 @@
 
                 // 1. Bangun Kamus Metadata dari DATA CREDIT (Project Owner, Segment, Provinsi)
                 creditMetaMap = {};
+                let creditMasterRowsCount = 0;
 
                 if (creditMatrix.length > 1) {
                     let headerRowIdx = 0;
-                    for (let r = 0; r < Math.min(6, creditMatrix.length); r++) {
+                    for (let r = 0; r < Math.min(8, creditMatrix.length); r++) {
                         const rowJoined = creditMatrix[r].join('|').toUpperCase();
-                        if (rowJoined.includes('KONTRAK') || rowJoined.includes('OWNER') || rowJoined.includes('SEGMENT')) {
+                        if (rowJoined.includes('KONTRAK') || rowJoined.includes('OWNER') || rowJoined.includes('BOWHEER') || rowJoined.includes('SEGMENT')) {
                             headerRowIdx = r;
                             break;
                         }
                     }
 
                     const cHeaders = creditMatrix[headerRowIdx].map(h => String(h || '').trim());
-                    let kIdx = cHeaders.findIndex(h => /^NO_KONTRAK$|^NO KONTRAK$|NOMOR KONTRAK/i.test(h));
-                    let ownerIdx = cHeaders.findIndex(h => /Project Owner|PROJECT_OWNER|BOWHEER|OWNER/i.test(h));
+                    let kIdx = cHeaders.findIndex(h => /^NO_KONTRAK$|^NO KONTRAK$|NOMOR KONTRAK|NO_AGREE/i.test(h));
+                    let ownerIdx = cHeaders.findIndex(h => /Project Owner|Direct Bowheer|PROJECT_OWNER|BOWHEER|OWNER/i.test(h));
                     let provIdx = cHeaders.findIndex(h => /Lokasi Project \(Provinsi\)|PROVINSI|LOKASI/i.test(h));
                     let segIdx = cHeaders.findIndex(h => /^Segment$|^SEGMENT$|INDUSTRI|SEKTOR/i.test(h));
 
@@ -1043,15 +1040,15 @@
                         const cols = creditMatrix[i];
                         if (!cols || cols.length === 0) continue;
                         const rawKontrak = cols[kIdx] ? String(cols[kIdx]).trim() : '';
-                        const normKey = normalizeKontrakKey(rawKontrak);
-                        if (!normKey) continue;
+                        const keyVariants = buildKontrakKeyVariants(rawKontrak);
+                        if (keyVariants.length === 0) continue;
 
                         const ownerVal = cols[ownerIdx] ? String(cols[ownerIdx]).trim() : '';
                         const provVal = cols[provIdx] ? String(cols[provIdx]).trim() : '';
                         const segVal = cols[segIdx] ? normalizeSegmentName(cols[segIdx]) : '';
 
-                        const cleanOwner = (ownerVal && ownerVal !== '-' && ownerVal !== '0') ? ownerVal : '';
-                        const cleanProv = (provVal && provVal !== '-' && provVal !== '0') ? provVal : '';
+                        const cleanOwner = (ownerVal && ownerVal !== '-' && ownerVal !== '0' && ownerVal.toLowerCase() !== 'null') ? ownerVal : '';
+                        const cleanProv = (provVal && provVal !== '-' && provVal !== '0' && provVal.toLowerCase() !== 'null') ? provVal : '';
 
                         const metaObj = {
                             owner: cleanOwner,
@@ -1059,9 +1056,10 @@
                             segment: segVal
                         };
 
-                        creditMetaMap[normKey] = metaObj;
-                        const compactKey = normKey.replace(/[^A-Z0-9]/g, '');
-                        if (compactKey) creditMetaMap[compactKey] = metaObj;
+                        keyVariants.forEach(kv => {
+                            creditMetaMap[kv] = metaObj;
+                        });
+                        creditMasterRowsCount++;
                     }
                 }
 
@@ -1075,6 +1073,13 @@
                     });
 
                     const matchedCount = rawData.filter(r => Boolean(getFieldValue(r, 'owner') || getFieldValue(r, 'segment'))).length;
+                    const wrapperEl = document.getElementById('sync-status-wrapper');
+                    if (creditMasterRowsCount === 0) {
+                        wrapperEl.title = 'Peringatan: Tab DATA CREDIT tidak ditemukan atau belum dipublikasikan ke web (Anyone with the link).';
+                    } else {
+                        wrapperEl.title = `Master DATA CREDIT terbaca: ${creditMasterRowsCount} baris | Cocok dengan AR Info: ${matchedCount} kontrak.`;
+                    }
+
                     updateSyncUI('success', `Live AR Info: ${rawData.length} Kr (${matchedCount} Bowheer)`);
                     processDataAndRender();
                 } else {
@@ -1217,7 +1222,6 @@
             applyFilters();
         }
 
-        // LOGIKA EARLY WARNING REMINDER (OVD_DAYS >= 20 && OVD_DAYS < 30 PADA KONTRAK AKTIF)
         function evaluateEarlyWarningReminders() {
             warningAccounts = [];
             filteredData.forEach(row => {
@@ -1335,7 +1339,6 @@
             });
         }
 
-        // RENDER SCORECARD KUALITAS PEMBAYARAN PER CA + PERSENTASE NPL (> 90 HARI BERBASIS AFOUT)
         function renderCaPerformanceScorecard() {
             const tbody = document.getElementById('ca-performance-body');
             const caStats = {};
@@ -1611,7 +1614,6 @@
                 yearBreakdownContainer.innerHTML = `<span class="text-slate-500 italic">Tidak ada data tanggal</span>`;
             }
 
-            // KPI CARD AC + DYNAMIC ALERT PER CA
             document.getElementById('kpi-status-ac').innerText = countAC;
             document.getElementById('kpi-status-ac-sub').innerText = `${totalKontrak > 0 ? ((countAC/totalKontrak)*100).toFixed(1) : 0}% dari Total Kontrak`;
             document.getElementById('kpi-ac-af').innerText = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(sumAfAC);
@@ -1706,7 +1708,6 @@
                     osOvd20_29 += osVal;
                 }
 
-                // Agregasi Brand Unit
                 if (brandVal && brandVal !== '-') {
                     if (!brandArMap[brandVal]) brandArMap[brandVal] = { ar7: 0, ar30: 0, ar60: 0 };
                     if (ovd > 7) brandArMap[brandVal].ar7++;
@@ -1714,7 +1715,6 @@
                     if (ovd > 60) brandArMap[brandVal].ar60++;
                 }
 
-                // Agregasi Customer atau Supplier (ABF)
                 const isSupplierMode = customerViewMode === 'GOOD_SUPPLIER' || customerViewMode === 'WORST_SUPPLIER';
                 if (isSupplierMode && !prodVal.includes('ABF')) return;
 
@@ -1755,7 +1755,6 @@
             document.getElementById('ar60-val').innerText = `${countAr60} Kr`;
             document.getElementById('ar60-pct').innerText = `${totalArBase > 0 ? ((countAr60 / totalArBase) * 100).toFixed(1) : 0}%`;
 
-            // Render Top 3 Customer / Supplier
             const top3TitleEl = document.getElementById('ar-top3-customer-title');
             const top3ContainerEl = document.getElementById('ar-top3-customer');
             const entities = Object.values(entityPerfMap);
@@ -1797,7 +1796,6 @@
                 top3ContainerEl.innerHTML = `<span class="text-slate-500 italic">Tidak ada data memenuhi kriteria pada filter ini.</span>`;
             }
 
-            // Render Top 3 Brand Unit
             const top3BrandEl = document.getElementById('ar-top3-brand');
             const sortedBrands = Object.entries(brandArMap)
                 .filter(([, st]) => st.ar7 > 0 || st.ar30 > 0 || st.ar60 > 0)
@@ -1816,7 +1814,6 @@
             }
         }
 
-        // RENDER CHARTS (TOP 10 CUSTOMER, TOP 10 PROJECT OWNER, SEGMENT INDUSTRY)
         function renderCharts() {
             const activeContracts = filteredData.filter(r => normalizeContractStatus(getFieldValue(r, 'contract_status')) === 'AC');
 
@@ -1953,7 +1950,6 @@
             }
         }
 
-        // RENDER CHART SEBARAN PROVINSI / WILAYAH (TOP 10)
         function renderWilayahChart() {
             const dataset = currentProvFilter === 'ALL'
                 ? filteredData
@@ -1996,7 +1992,6 @@
             });
         }
 
-        // RENDER TABEL DATABASE UNIT & PROYEK
         function renderTable() {
             const tbody = document.getElementById('table-body');
             const countBadge = document.getElementById('table-row-count');
