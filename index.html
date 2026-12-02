@@ -65,7 +65,7 @@
 
     <main class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-6 flex-grow">
 
-        <!-- EARLY WARNING REMINDER BANNER (OVD 20 - 29 HARI) -->
+        <!-- EARLY WARNING REMINDER BANNER (OVD 20 - 29 HARI - SUMBER: AR INFO) -->
         <section id="early-warning-banner" class="hidden bg-gradient-to-r from-amber-950/80 via-orange-950/70 to-slate-900 border border-amber-500/50 rounded-2xl p-4 shadow-lg">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div class="flex items-start gap-3">
@@ -140,7 +140,7 @@
             </div>
         </section>
 
-        <!-- SUMMARY PORTFOLIO & AR MONITOR -->
+        <!-- SUMMARY PORTFOLIO & AR MONITOR (SUMBER: AR INFO) -->
         <section class="grid grid-cols-1 xl:grid-cols-12 gap-5">
             <!-- TOTAL PORTOFOLIO CARD -->
             <div class="xl:col-span-5 bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col justify-between">
@@ -149,7 +149,7 @@
                         <span class="text-xs font-semibold text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
                             <i class="fa-solid fa-layer-group"></i> Ringkasan Portofolio
                         </span>
-                        <span class="text-[11px] text-slate-400">Total AF Kontrak</span>
+                        <span class="text-[11px] text-slate-400">Sumber: AR Info</span>
                     </div>
                     <h2 id="kpi-total-af-overall" class="text-2xl sm:text-3xl font-extrabold text-white font-mono tracking-tight">Rp 0</h2>
 
@@ -247,7 +247,7 @@
             </div>
         </section>
 
-        <!-- 4 CONTRACT STATUS CARDS (AC, CL, PT, RP) -->
+        <!-- 4 CONTRACT STATUS CARDS (AC, CL, PT, RP - SUMBER: AR INFO) -->
         <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <!-- CARD AC -->
             <div id="card-status-ac" class="bg-slate-800/70 border border-emerald-500/30 rounded-2xl p-4 flex flex-col justify-between transition">
@@ -380,7 +380,7 @@
             </div>
         </section>
 
-        <!-- TABEL MONITORING KUALITAS PEMBAYARAN PER CA -->
+        <!-- TABEL MONITORING KUALITAS PEMBAYARAN PER CA (SUMBER: AR INFO) -->
         <section class="bg-slate-800/70 border border-indigo-500/30 rounded-2xl p-5 shadow-sm">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                 <div>
@@ -388,7 +388,7 @@
                         <i class="fa-solid fa-user-check text-indigo-400"></i> Kualitas Pembayaran &amp; Pergerakan Overdue per Credit Analyst (CA)
                     </h2>
                     <p class="text-xs text-slate-400 mt-0.5">
-                        Rekapitulasi performa kolektibilitas kontrak aktif (AC) berdasarkan posisi OVD berjalan dan rasio NPL (OVD &gt; 90 Hari)
+                        Rekapitulasi performa kolektibilitas kontrak aktif (AC) berdasarkan posisi OVD berjalan dan rasio NPL (OVD &gt; 90 Hari) — Sumber: AR Info
                     </p>
                 </div>
                 <span id="ca-scorecard-badge" class="text-xs bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-1 rounded-lg font-medium self-start sm:self-center">
@@ -419,34 +419,43 @@
             </div>
         </section>
 
-        <!-- CHARTS SECTION -->
+        <!-- CHARTS SECTION: TOP 10 CUSTOMER (AR INFO) & TOP 10 PROJECT OWNER (DATA CREDIT) -->
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col">
-                <h2 class="text-base font-semibold text-white flex items-center gap-2 mb-4">
-                    <i class="fa-solid fa-trophy text-amber-400"></i> Top 10 Customer (Kontrak Aktif)
-                </h2>
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-trophy text-amber-400"></i> Top 10 Customer (Kontrak Aktif)
+                    </h2>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400 font-medium">AR Info</span>
+                </div>
                 <div class="relative flex-grow min-h-[280px]">
                     <canvas id="chart-top-customer"></canvas>
                 </div>
             </div>
 
             <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col">
-                <h2 class="text-base font-semibold text-white flex items-center gap-2 mb-4">
-                    <i class="fa-solid fa-briefcase text-emerald-400"></i> Top 10 Project Owner / Bowheer (Kontrak Aktif)
-                </h2>
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-briefcase text-emerald-400"></i> Top 10 Project Owner / Bowheer (Kontrak Aktif)
+                    </h2>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 font-medium">Data Credit</span>
+                </div>
                 <div class="relative flex-grow min-h-[280px]">
                     <canvas id="chart-top-owner"></canvas>
                 </div>
             </div>
         </section>
 
-        <!-- SEBARAN PROVINSI & DISTRIBUSI SEGMENT -->
+        <!-- SEBARAN PROVINSI & DISTRIBUSI SEGMENT (SUMBER: DATA CREDIT) -->
         <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lg:col-span-2 bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                    <h2 class="text-base font-semibold text-white flex items-center gap-2">
-                        <i class="fa-solid fa-map-location-dot text-cyan-400"></i> Sebaran Provinsi / Wilayah (Top 10)
-                    </h2>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-map-location-dot text-cyan-400"></i> Sebaran Provinsi / Wilayah (Top 10)
+                        </h2>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 font-medium">Data Credit</span>
+                    </div>
                     <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-700 text-xs">
                         <button onclick="setProvStatusFilter('ALL')" id="prov-btn-ALL" class="px-2.5 py-0.5 rounded font-medium bg-indigo-600 text-white">ALL</button>
                         <button onclick="setProvStatusFilter('AC')" id="prov-btn-AC" class="px-2.5 py-0.5 rounded font-medium text-slate-400 hover:text-white">AC</button>
@@ -463,9 +472,12 @@
 
             <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col justify-between">
                 <div>
-                    <h2 class="text-base font-semibold text-white flex items-center gap-2 mb-4">
-                        <i class="fa-solid fa-chart-pie text-fuchsia-400"></i> Distribusi Segment Industry (Kontrak Aktif)
-                    </h2>
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-chart-pie text-fuchsia-400"></i> Distribusi Segment Industry (Kontrak Aktif)
+                        </h2>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-fuchsia-950/60 border border-fuchsia-500/30 text-fuchsia-300 font-medium shrink-0">Data Credit</span>
+                    </div>
                     <div class="relative h-[200px] flex items-center justify-center">
                         <canvas id="chart-segment"></canvas>
                     </div>
@@ -474,7 +486,7 @@
             </div>
         </section>
 
-        <!-- DATABASE TABLE -->
+        <!-- DATABASE TABLE (SUMBER: AR INFO + ENRICHED DATA CREDIT) -->
         <section class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 shadow-sm">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                 <h2 class="text-base font-semibold text-white flex items-center gap-2">
@@ -573,9 +585,17 @@
         ];
         const CANDIDATE_CREDIT_GIDS = ['0', '1', '2', '3', '4', '5'];
 
+        // rawData: Sumber utama dari tab AR Info (otomatis terupdate saat sheet AR Info diperbarui)
         let rawData = [];
+        // creditMasterRecords: Seluruh baris master dari tab DATA CREDIT (untuk Top 10 Project Owner, Distribusi Segment, & Sebaran Provinsi)
+        let creditMasterRecords = [];
+        // creditMetaMap: Kamus lookup cepat berdasarkan NO_KONTRAK dari DATA CREDIT
         let creditMetaMap = {};
+        // arLookupByKontrak: Kamus lookup dari AR Info untuk menyelaraskan filter CA/Customer pada record DATA CREDIT
+        let arLookupByKontrak = {};
+
         let filteredData = [];
+        let filteredCreditRecords = [];
         let warningAccounts = [];
         let modalDisplayAccounts = [];
         let currentArFilter = 'ALL';
@@ -729,6 +749,15 @@
             return null;
         }
 
+        function lookupArMeta(noKontrakRaw) {
+            if (!noKontrakRaw) return null;
+            const variants = buildKontrakKeyVariants(noKontrakRaw);
+            for (const key of variants) {
+                if (arLookupByKontrak[key]) return arLookupByKontrak[key];
+            }
+            return null;
+        }
+
         function getFieldValue(row, fieldType) {
             if (!row) return '';
             const keys = Object.keys(row).filter(k => k !== '__cols');
@@ -792,7 +821,6 @@
             }
 
             if (fieldType === 'lokasi') {
-                // Ambil eksklusif dari Kolom M ("Lokasi Project (Provinsi)") di tab DATA CREDIT
                 if (metaMatch && metaMatch.lokasi) return metaMatch.lokasi;
                 const key = keys.find(k => /Provinsi/i.test(k.trim()) && !/Kota/i.test(k.trim()));
                 const val = key && row[key] ? normalizeProvinsiName(row[key]) : '';
@@ -825,6 +853,7 @@
             if (fieldType === 'ar60' || fieldType === 'ar90') return getFieldValue(row, 'ovd_days') > 60 ? 1 : 0;
 
             if (fieldType === 'contract_status') {
+                // Untuk KPI Card status, Aging AR, dan Tabel Database: ambil langsung dari AR Info
                 const key = keys.find(k => /^CONTRACT_STATUS$|^STATUS_AGREE$/i.test(k.trim())) || keys[33];
                 return key && row[key] ? String(row[key]).trim() : '';
             }
@@ -1031,9 +1060,10 @@
                     fetchCsvRowsMultiFallback(creditCandidateUrls, creditJsonpQueries, true)
                 ]);
 
-                // 1. Bangun Kamus Metadata dari DATA CREDIT (Project Owner, Provinsi Kolom M, Segment Kolom N)
+                // 1. Proses Master Baris & Kamus Metadata dari tab DATA CREDIT
+                // Digunakan langsung untuk: Top 10 Project Owner, Distribusi Segment Industry, & Sebaran Provinsi (Top 10)
                 creditMetaMap = {};
-                let creditMasterRowsCount = 0;
+                creditMasterRecords = [];
 
                 if (creditMatrix.length > 1) {
                     let headerRowIdx = 0;
@@ -1047,45 +1077,63 @@
 
                     const cHeaders = creditMatrix[headerRowIdx].map(h => String(h || '').trim());
                     let kIdx = cHeaders.findIndex(h => /^NO_KONTRAK$|^NO KONTRAK$|NOMOR KONTRAK|NO_AGREE/i.test(h));
+                    let custIdx = cHeaders.findIndex(h => /^NAMA_CUSTOMER$|^NAMA CUSTOMER$|^CUSTOMER$/i.test(h));
                     let ownerIdx = cHeaders.findIndex(h => /Project Owner|Direct Bowheer|PROJECT_OWNER|BOWHEER|OWNER/i.test(h));
-                    // Pastikan memilih kolom Provinsi (Kolom M = index 12), BUKAN Kota (Kolom L = index 11)
                     let provIdx = cHeaders.findIndex(h => /Provinsi/i.test(h) && !/Kota/i.test(h));
                     let segIdx = cHeaders.findIndex(h => /^Segment$|^SEGMENT$|INDUSTRI|SEKTOR/i.test(h));
+                    // Prioritaskan Kolom W (CONTRACT_STATUS) di DATA CREDIT
+                    let statusIdx = cHeaders.findIndex(h => /^CONTRACT_STATUS$|^CONTRACT STATUS$/i.test(h));
+                    if (statusIdx === -1) {
+                        statusIdx = cHeaders.findIndex(h => /^STATUS_AGREE$/i.test(h));
+                    }
 
-                    // Fallback ke posisi kolom standar DATA CREDIT (A=0, J=9, M=12, N=13)
+                    // Fallback ke posisi kolom standar DATA CREDIT (A=0, J=9, M=12, N=13, W=22)
                     if (kIdx === -1) kIdx = 0;
                     if (ownerIdx === -1) ownerIdx = 9;
                     if (provIdx === -1) provIdx = 12;
                     if (segIdx === -1) segIdx = 13;
+                    if (statusIdx === -1) statusIdx = 22;
 
                     for (let i = headerRowIdx + 1; i < creditMatrix.length; i++) {
                         const cols = creditMatrix[i];
                         if (!cols || cols.length === 0) continue;
-                        const rawKontrak = cols[kIdx] ? String(cols[kIdx]).trim() : '';
-                        const keyVariants = buildKontrakKeyVariants(rawKontrak);
-                        if (keyVariants.length === 0) continue;
 
+                        const rawKontrak = cols[kIdx] ? String(cols[kIdx]).trim() : '';
                         const ownerVal = cols[ownerIdx] ? String(cols[ownerIdx]).trim() : '';
                         const provVal = cols[provIdx] ? normalizeProvinsiName(cols[provIdx]) : '';
                         const segVal = cols[segIdx] ? normalizeSegmentName(cols[segIdx]) : '';
+                        const rawStatusVal = cols[statusIdx] ? String(cols[statusIdx]).trim() : '';
+                        const custVal = (custIdx !== -1 && cols[custIdx]) ? String(cols[custIdx]).trim() : '';
 
                         const cleanOwner = (ownerVal && ownerVal !== '-' && ownerVal !== '0' && ownerVal.toLowerCase() !== 'null') ? ownerVal : '';
 
-                        const metaObj = {
+                        // Lewati baris kosong tanpa nomor kontrak maupun metadata
+                        if (!rawKontrak && !cleanOwner && !provVal && !segVal) continue;
+
+                        const normStatus = rawStatusVal ? normalizeContractStatus(rawStatusVal) : 'AC';
+
+                        const creditRec = {
+                            no_kontrak: rawKontrak,
+                            customer: custVal,
                             owner: cleanOwner,
                             lokasi: provVal,
-                            segment: segVal
+                            segment: segVal,
+                            status: normStatus
                         };
 
+                        creditMasterRecords.push(creditRec);
+
+                        const keyVariants = buildKontrakKeyVariants(rawKontrak);
                         keyVariants.forEach(kv => {
-                            creditMetaMap[kv] = metaObj;
+                            creditMetaMap[kv] = creditRec;
                         });
-                        creditMasterRowsCount++;
                     }
                 }
 
-                // 2. Proses Baris AR Info
+                // 2. Proses Master Baris dari tab AR Info (Otomatis terupdate saat sheet AR Info diperbarui)
                 const arObjects = convertMatrixToObjects(arMatrix);
+                arLookupByKontrak = {};
+
                 if (arObjects.length > 0) {
                     rawData = arObjects.filter(r => {
                         const keys = Object.keys(r).filter(k => k !== '__cols');
@@ -1093,15 +1141,24 @@
                         return kKey && r[kKey] && String(r[kKey]).trim() !== '';
                     });
 
-                    const matchedCount = rawData.filter(r => Boolean(getFieldValue(r, 'owner') || getFieldValue(r, 'segment'))).length;
+                    rawData.forEach(r => {
+                        const nk = getFieldValue(r, 'no_kontrak');
+                        const ca = getFieldValue(r, 'ca_name');
+                        const cu = getFieldValue(r, 'customer');
+                        const variants = buildKontrakKeyVariants(nk);
+                        variants.forEach(v => {
+                            arLookupByKontrak[v] = { ca_name: ca, customer: cu };
+                        });
+                    });
+
                     const wrapperEl = document.getElementById('sync-status-wrapper');
-                    if (creditMasterRowsCount === 0) {
-                        wrapperEl.title = 'Peringatan: Tab DATA CREDIT tidak ditemukan atau belum dipublikasikan ke web (Anyone with the link).';
+                    if (creditMasterRecords.length === 0) {
+                        wrapperEl.title = 'Peringatan: Tab DATA CREDIT tidak ditemukan atau belum dipublikasikan ke web.';
                     } else {
-                        wrapperEl.title = `Master DATA CREDIT terbaca: ${creditMasterRowsCount} baris | Cocok dengan AR Info: ${matchedCount} kontrak.`;
+                        wrapperEl.title = `AR Info: ${rawData.length} baris | Master DATA CREDIT: ${creditMasterRecords.length} baris.`;
                     }
 
-                    updateSyncUI('success', `Live AR Info: ${rawData.length} Kr (${matchedCount} Bowheer)`);
+                    updateSyncUI('success', `AR Info: ${rawData.length} Kr | Data Credit: ${creditMasterRecords.length} Kr`);
                     processDataAndRender();
                 } else {
                     updateSyncUI('error', 'Gagal memuat AR Info');
@@ -1139,9 +1196,18 @@
 
         function populateFilterDropdowns() {
             const caList = [...new Set(rawData.map(d => getFieldValue(d, 'ca_name')).filter(v => v && v !== 'Unassigned'))];
-            const segments = [...new Set(rawData.map(d => getFieldValue(d, 'segment')).filter(Boolean))];
+
+            const segments = [...new Set([
+                ...creditMasterRecords.map(c => c.segment),
+                ...rawData.map(d => getFieldValue(d, 'segment'))
+            ].filter(Boolean))];
+
             const customers = [...new Set(rawData.map(d => getFieldValue(d, 'customer')).filter(Boolean))];
-            const lokasis = [...new Set(rawData.map(d => getFieldValue(d, 'lokasi')).filter(Boolean))];
+
+            const lokasis = [...new Set([
+                ...creditMasterRecords.map(c => c.lokasi),
+                ...rawData.map(d => getFieldValue(d, 'lokasi'))
+            ].filter(Boolean))];
 
             updateSelectOptions('filter-ca', caList, 'Semua Credit Analyst (CA)');
             updateSelectOptions('filter-segment', segments, 'Semua Segment');
@@ -1201,6 +1267,7 @@
             const lokVal = document.getElementById('filter-lokasi').value;
             const searchVal = document.getElementById('search-input').value.toLowerCase().trim();
 
+            // 1. Filter data dari AR Info (untuk KPI Cards, Aging AR, CA Matrix, Top Customer, Tabel)
             filteredData = rawData.filter(row => {
                 const rowCa = getFieldValue(row, 'ca_name');
                 const rowCust = getFieldValue(row, 'customer');
@@ -1219,6 +1286,23 @@
                 const matchCust = !custVal || rowCust === custVal;
                 const matchLok = !lokVal || rowLokasi === lokVal;
                 const searchHaystack = `${rowCa} ${rowCust} ${rowSupp} ${rowOwner} ${rowProd} ${rowBrand} ${rowLokasi} ${rowSeg} ${rowKontrak} ${rowStatus}`.toLowerCase();
+                const matchSearch = !searchVal || searchHaystack.includes(searchVal);
+
+                return matchCa && matchStatus && matchSeg && matchCust && matchLok && matchSearch;
+            });
+
+            // 2. Filter data dari DATA CREDIT (untuk Top 10 Project Owner, Distribusi Segment, Sebaran Provinsi)
+            filteredCreditRecords = creditMasterRecords.filter(rec => {
+                const arInfoMatch = lookupArMeta(rec.no_kontrak);
+                const linkedCa = arInfoMatch ? arInfoMatch.ca_name : '';
+                const linkedCust = (arInfoMatch && arInfoMatch.customer) ? arInfoMatch.customer : rec.customer;
+
+                const matchCa = !caVal || linkedCa === caVal;
+                const matchStatus = !statusVal || rec.status === statusVal;
+                const matchSeg = !segVal || rec.segment === segVal;
+                const matchCust = !custVal || linkedCust === custVal;
+                const matchLok = !lokVal || rec.lokasi === lokVal;
+                const searchHaystack = `${linkedCa} ${linkedCust} ${rec.owner} ${rec.lokasi} ${rec.segment} ${rec.no_kontrak} ${rec.status}`.toLowerCase();
                 const matchSearch = !searchVal || searchHaystack.includes(searchVal);
 
                 return matchCa && matchStatus && matchSeg && matchCust && matchLok && matchSearch;
@@ -1549,6 +1633,7 @@
 
             const statusProductBreakdown = { AC: {}, CL: {}, PT: {}, RP: {} };
 
+            // KPI Card dihitung dari filteredData (AR Info)
             filteredData.forEach(row => {
                 const cName = getFieldValue(row, 'customer');
                 if (cName) uniqueCustomers.add(normalizeEntityName(cName));
@@ -1886,11 +1971,10 @@
         }
 
         function renderCharts() {
-            const activeContractsOnly = filteredData.filter(r => normalizeContractStatus(getFieldValue(r, 'contract_status')) === 'AC');
-
-            // 1. Top 10 Customer (Kontrak Aktif)
+            // 1. Top 10 Customer (Kontrak Aktif) -> SUMBER: AR INFO (filteredData)
+            const activeArContracts = filteredData.filter(r => normalizeContractStatus(getFieldValue(r, 'contract_status')) === 'AC');
             const custCounts = {};
-            activeContractsOnly.forEach(r => {
+            activeArContracts.forEach(r => {
                 const rawC = getFieldValue(r, 'customer');
                 if (!rawC) return;
                 const normKey = normalizeEntityName(rawC);
@@ -1907,7 +1991,7 @@
                 data: {
                     labels: sortedCust.map(c => c.displayName.length > 28 ? c.displayName.substring(0, 28) + '...' : c.displayName),
                     datasets: [{
-                        label: 'Kontrak Aktif',
+                        label: 'Kontrak Aktif (AR Info)',
                         data: sortedCust.map(c => c.count),
                         backgroundColor: 'rgba(99, 102, 241, 0.85)',
                         borderRadius: 6,
@@ -1926,10 +2010,11 @@
                 }
             });
 
-            // 2. Top 10 Project Owner (Kontrak Aktif)
+            // 2. Top 10 Project Owner / Bowheer (Kontrak Aktif) -> SUMBER: DATA CREDIT (filteredCreditRecords)
+            const activeCreditRecords = filteredCreditRecords.filter(rec => rec.status === 'AC');
             const ownerCounts = {};
-            activeContractsOnly.forEach(r => {
-                const rawO = getFieldValue(r, 'owner');
+            activeCreditRecords.forEach(rec => {
+                const rawO = rec.owner;
                 if (!rawO) return;
                 const normKey = normalizeEntityName(rawO);
                 if (!ownerCounts[normKey]) {
@@ -1945,7 +2030,7 @@
                 data: {
                     labels: sortedOwner.map(o => o.displayName.length > 28 ? o.displayName.substring(0, 28) + '...' : o.displayName),
                     datasets: [{
-                        label: 'Kontrak Aktif',
+                        label: 'Kontrak Aktif (Data Credit)',
                         data: sortedOwner.map(o => o.count),
                         backgroundColor: 'rgba(16, 185, 129, 0.85)',
                         borderRadius: 6,
@@ -1964,10 +2049,10 @@
                 }
             });
 
-            // 3. Segment Industry (Kontrak Aktif)
+            // 3. Distribusi Segment Industry (Kontrak Aktif) -> SUMBER: DATA CREDIT (filteredCreditRecords)
             const segCounts = {};
-            activeContractsOnly.forEach(r => {
-                const s = getFieldValue(r, 'segment');
+            activeCreditRecords.forEach(rec => {
+                const s = rec.segment;
                 if (s) segCounts[s] = (segCounts[s] || 0) + 1;
             });
             const sortedSeg = Object.entries(segCounts).sort((a,b) => b[1] - a[1]);
@@ -2010,13 +2095,14 @@
         }
 
         function renderWilayahChart() {
+            // Sebaran Provinsi / Wilayah (Top 10) -> SUMBER: DATA CREDIT (filteredCreditRecords)
             const targetWilayahData = currentProvFilter === 'ALL'
-                ? filteredData
-                : filteredData.filter(r => normalizeContractStatus(getFieldValue(r, 'contract_status')) === currentProvFilter);
+                ? filteredCreditRecords
+                : filteredCreditRecords.filter(rec => rec.status === currentProvFilter);
 
             const lokCounts = {};
-            targetWilayahData.forEach(r => {
-                const l = getFieldValue(r, 'lokasi');
+            targetWilayahData.forEach(rec => {
+                const l = rec.lokasi;
                 if (l) lokCounts[l] = (lokCounts[l] || 0) + 1;
             });
             const sortedLok = Object.entries(lokCounts).sort((a,b) => b[1] - a[1]).slice(0, 10);
@@ -2027,7 +2113,7 @@
                 data: {
                     labels: sortedLok.map(l => l[0]),
                     datasets: [{
-                        label: `Jumlah Kontrak Provinsi (${currentProvFilter})`,
+                        label: `Jumlah Kontrak Provinsi - Data Credit (${currentProvFilter})`,
                         data: sortedLok.map(l => l[1]),
                         backgroundColor: 'rgba(6, 182, 212, 0.85)',
                         borderRadius: 6,
