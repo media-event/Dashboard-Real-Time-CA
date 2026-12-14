@@ -1,36 +1,2697 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Monitoring Portofolio & AR Credit Analyst</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
+        .status-kpi-card { cursor: pointer; transition: all 0.18s ease-in-out; }
+        .status-kpi-card:hover { transform: translateY(-2px); }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200 font-sans antialiased min-h-screen flex flex-col">
 
-        // ==========================================
-        // EXPORT CSV FILTERED DATA
-        // ==========================================
-        function exportFilteredCSV() {
-            if (!filteredData.length) return;
-            const headers = ['No_Kontrak', 'Nama_Customer', 'Status', 'Product', 'AF_Kontrak', 'OS_Principal', 'OVD_Days', 'Group_Bowheer', 'Group_Project_Owner', 'Credit_Analyst'];
-            const csvRows = [headers.join(',')];
-            filteredData.forEach(d => {
-                const row = [
-                    `"${d.noKontrak}"`,
-                    `"${d.customerName.replace(/"/g, '""')}"`,
-                    `"${d.status}"`,
-                    `"${d.product.replace(/"/g, '""')}"`,
-                    d.afKontrak,
-                    d.osPrincipal,
-                    d.ovdDays,
-                    `"${d.groupBowheer.replace(/"/g, '""')}"`,
-                    `"${d.groupProjectOwner.replace(/"/g, '""')}"`,
-                    `"${d.caName.replace(/"/g, '""')}"`
-                ];
-                csvRows.push(row.join(','));
+    <!-- HEADER -->
+    <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 sm:px-6 py-3.5 shadow-lg">
+        <div class="max-w-[1600px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-indigo-600/20 text-indigo-400 rounded-xl border border-indigo-500/30">
+                    <i class="fa-solid fa-chart-line text-lg"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-base sm:text-lg font-extrabold text-white tracking-tight">
+                            Dashboard Monitoring Portofolio &amp; AR
+                        </h1>
+                        <span id="active-ca-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+                            <i class="fa-solid fa-users mr-1"></i> Semua CA
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400">Live Sync Google Sheets: AR Info &amp; Data Credit</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 self-start md:self-center">
+                <div id="sync-status-wrapper" class="flex items-center gap-2 bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-xl text-xs">
+                    <span id="sync-status-indicator" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
+                    <span id="sync-status-text" class="text-slate-300 font-medium">Menghubungkan...</span>
+                </div>
+                <button onclick="fetchGoogleSheetData()" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow">
+                    <i id="sync-icon" class="fa-solid fa-arrows-rotate"></i> Refresh Data
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-grow">
+
+        <!-- EARLY WARNING BANNER (OVD 20-29 HARI) -->
+        <section id="early-warning-banner" class="hidden bg-gradient-to-r from-amber-950/80 via-orange-950/70 to-slate-900 border border-amber-500/50 rounded-2xl p-4 shadow-lg">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <div class="p-2.5 bg-amber-500/20 text-amber-400 rounded-xl border border-amber-500/40 shrink-0 mt-0.5">
+                        <i class="fa-solid fa-triangle-exclamation text-base animate-pulse"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 id="ew-banner-title" class="text-sm font-bold text-amber-200">Early Warning Overdue (Zona Kritis 20–29 Hari Menuju OVD 30)</h2>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/30 text-amber-200 border border-amber-400/40">
+                                <span id="ew-total-count">0</span> Kontrak
+                            </span>
+                            <span id="ew-exact20-badge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500/30 text-rose-200 border border-rose-400/50">
+                                0 Akun Tepat OVD 20 Hari!
+                            </span>
+                        </div>
+                        <p id="ew-summary-text" class="text-xs text-slate-300 mt-1 leading-relaxed"></p>
+                    </div>
+                </div>
+                <button onclick="openReminderModal()" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold rounded-xl transition shrink-0 flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-list-check"></i> Lihat Daftar Reminder
+                </button>
+            </div>
+        </section>
+
+        <!-- FILTER CONTROL BAR -->
+        <section class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-4 shadow-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                <div>
+                    <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Credit Analyst (CA)</label>
+                    <select id="filter-ca" onchange="onFilterCaChange()" class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+                        <option value="">Semua Credit Analyst (CA)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Contract Status</label>
+                    <select id="filter-status" onchange="setGlobalStatusFilter(this.value)" class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+                        <option value="">Semua Status (AC, CL, PT, RP)</option>
+                        <option value="AC">AC (Active)</option>
+                        <option value="CL">CL (Closed)</option>
+                        <option value="PT">PT (Paid / Lunas)</option>
+                        <option value="RP">RP (Repossessed)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Segment Industry</label>
+                    <select id="filter-segment" onchange="applyFilters()" class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+                        <option value="">Semua Segment</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Nama Customer</label>
+                    <select id="filter-customer" onchange="applyFilters()" class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+                        <option value="">Semua Customer</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Provinsi / Wilayah</label>
+                    <select id="filter-lokasi" onchange="applyFilters()" class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+                        <option value="">Semua Provinsi</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Pencarian Cepat</label>
+                    <div class="flex gap-1.5">
+                        <input id="search-input" type="text" oninput="applyFilters()" placeholder="Customer, Kontrak, Bowheer..." class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+                        <button onclick="resetFilters()" title="Reset Semua Filter" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl text-xs transition shrink-0">
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SUMMARY PORTFOLIO & AR MONITOR (SUMBER: AR INFO) -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <!-- TOTAL PORTOFOLIO CARD -->
+            <div class="xl:col-span-5 bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3 gap-2">
+                        <span class="text-xs font-semibold text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-layer-group"></i> Ringkasan Portofolio
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <span id="portfolio-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+                                Status: ALL
+                            </span>
+                            <span class="text-[11px] text-slate-400">AR Info</span>
+                        </div>
+                    </div>
+                    <h2 id="kpi-total-af-overall" class="text-2xl sm:text-3xl font-extrabold text-white font-mono tracking-tight">Rp 0</h2>
+
+                    <div class="grid grid-cols-3 gap-2.5 mt-4">
+                        <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-2.5">
+                            <p class="text-[10px] text-slate-400 uppercase">Total Kontrak</p>
+                            <p id="kpi-total-unit" class="text-lg font-bold text-white mt-0.5 font-mono">0</p>
+                        </div>
+                        <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-2.5">
+                            <p class="text-[10px] text-slate-400 uppercase">Customer</p>
+                            <p id="kpi-total-customer" class="text-lg font-bold text-cyan-300 mt-0.5 font-mono">0</p>
+                        </div>
+                        <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-2.5">
+                            <p class="text-[10px] text-slate-400 uppercase">Group Bowheer</p>
+                            <p id="kpi-total-owner" class="text-lg font-bold text-emerald-300 mt-0.5 font-mono">0</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-slate-700/60">
+                        <p class="text-[10px] text-indigo-400 uppercase font-semibold mb-1.5">Komposisi AF per Product:</p>
+                        <div id="kpi-product-breakdown" class="space-y-1 text-xs">
+                            <span class="text-slate-500 italic">Memuat...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-slate-700/60">
+                    <p class="text-[10px] text-slate-400 uppercase font-semibold mb-1.5">Distribusi Tahun Booking:</p>
+                    <div id="kpi-year-breakdown" class="space-y-1 text-xs max-h-28 overflow-y-auto custom-scrollbar pr-1">
+                        <span class="text-slate-500 italic">Memuat...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AR AGING & TOP PERFORMERS PANEL -->
+            <div class="xl:col-span-7 bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <span class="text-xs font-semibold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-clock-rotate-left"></i> Monitoring Aging AR &amp; Performa Akun
+                        </span>
+                        <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-700 text-[11px]">
+                            <button onclick="setGlobalStatusFilter('')" id="ar-btn-ALL" class="px-2 py-0.5 rounded font-medium bg-indigo-600 text-white">ALL</button>
+                            <button onclick="setGlobalStatusFilter('AC')" id="ar-btn-AC" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">AC</button>
+                            <button onclick="setGlobalStatusFilter('CL')" id="ar-btn-CL" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">CL</button>
+                            <button onclick="setGlobalStatusFilter('PT')" id="ar-btn-PT" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">PT</button>
+                            <button onclick="setGlobalStatusFilter('RP')" id="ar-btn-RP" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">RP</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                        <div class="bg-slate-900/80 border border-yellow-500/30 rounded-xl p-3">
+                            <p class="text-[10px] text-yellow-400 uppercase font-semibold">AR &gt; 7 Hari</p>
+                            <p id="ar7-val" class="text-lg font-bold text-white mt-0.5 font-mono">0 Kr</p>
+                            <p id="ar7-pct" class="text-[11px] text-slate-400">0%</p>
+                        </div>
+                        <div onclick="openReminderModal()" class="cursor-pointer bg-orange-950/40 hover:bg-orange-950/60 border border-orange-500/40 rounded-xl p-3 transition" title="Klik untuk lihat daftar reminder 20-29 hari">
+                            <p class="text-[10px] text-orange-400 uppercase font-semibold flex items-center justify-between">
+                                <span>Warn 20–29 Hr</span>
+                                <i class="fa-solid fa-bell text-[10px]"></i>
+                            </p>
+                            <p id="ar20-val" class="text-lg font-bold text-orange-300 mt-0.5 font-mono">0 Kr</p>
+                            <p id="ar20-os" class="text-[10px] text-orange-200/80 font-mono truncate">Rp 0</p>
+                        </div>
+                        <div class="bg-slate-900/80 border border-rose-500/30 rounded-xl p-3">
+                            <p class="text-[10px] text-rose-400 uppercase font-semibold">AR &gt; 30 Hari</p>
+                            <p id="ar30-val" class="text-lg font-bold text-white mt-0.5 font-mono">0 Kr</p>
+                            <p id="ar30-pct" class="text-[11px] text-slate-400">0%</p>
+                        </div>
+                        <div class="bg-slate-900/80 border border-red-500/40 rounded-xl p-3">
+                            <p class="text-[10px] text-red-400 uppercase font-semibold">AR &gt; 60 Hari</p>
+                            <p id="ar60-val" class="text-lg font-bold text-white mt-0.5 font-mono">0 Kr</p>
+                            <p id="ar60-pct" class="text-[11px] text-slate-400">0%</p>
+                        </div>
+                        <div onclick="openNplModal()" class="col-span-2 sm:col-span-1 cursor-pointer bg-rose-950/50 hover:bg-rose-900/60 border border-rose-500/60 rounded-xl p-3 transition group shadow-sm" title="Klik untuk melihat breakdown customer NPL (AC + RP > 90 hari)">
+                            <p class="text-[10px] text-rose-300 uppercase font-extrabold flex items-center justify-between gap-1">
+                                <span>NPL (&gt; 90 Hr)</span>
+                                <i class="fa-solid fa-up-right-from-square text-[10px] text-rose-300 group-hover:translate-x-0.5 transition"></i>
+                            </p>
+                            <p id="kpi-npl-count" class="text-lg font-extrabold text-rose-200 mt-0.5 font-mono">0 Kr</p>
+                            <p id="kpi-npl-pct" class="text-[10px] text-rose-300/90 font-mono truncate">0.00% | Rp 0</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-slate-700/60">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <p id="ar-top3-customer-title" class="text-xs text-emerald-400 uppercase font-bold tracking-wider">Top Good Payers (Max OVD &lt; 7 Hari &amp; Tot OVD &lt; 7 Hari):</p>
+                            <div class="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-700 text-[10px]">
+                                <button onclick="setCustomerMode('GOOD')" id="mode-btn-GOOD" class="px-2 py-0.5 rounded font-bold bg-emerald-600 text-white transition">Good Cust</button>
+                                <button onclick="setCustomerMode('WORST')" id="mode-btn-WORST" class="px-2 py-0.5 rounded font-bold text-slate-400 hover:text-white transition">Worst Cust</button>
+                                <button onclick="setCustomerMode('GOOD_SUPPLIER')" id="mode-btn-GOOD-SUPPLIER" class="px-2 py-0.5 rounded font-bold text-slate-400 hover:text-white transition">Good Supp</button>
+                                <button onclick="setCustomerMode('WORST_SUPPLIER')" id="mode-btn-WORST-SUPPLIER" class="px-2 py-0.5 rounded font-bold text-slate-400 hover:text-white transition">Worst Supp</button>
+                            </div>
+                        </div>
+                        <div id="ar-top3-customer" class="space-y-1.5 text-xs"></div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-slate-700/60">
+                    <p class="text-[10px] text-amber-400 uppercase font-semibold mb-1.5">Top 3 Brand Unit dengan AR &gt; 7 Hari:</p>
+                    <div id="ar-top3-brand" class="space-y-1 text-xs"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4 INTERACTIVE CONTRACT STATUS CARDS -->
+        <section>
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                    <i class="fa-solid fa-hand-pointer text-indigo-400 mr-1"></i> Klik Kartu Status (AC / CL / PT / RP) untuk Memfilter Ringkasan Portofolio &amp; Seluruh Grafik
+                </p>
+                <span id="active-status-hint" class="hidden text-[11px] text-indigo-300 font-semibold">
+                    Klik ulang kartu aktif untuk kembali ke ALL
+                </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <!-- CARD AC -->
+                <div id="card-status-AC" onclick="toggleStatusCard('AC')" class="status-kpi-card bg-slate-800/70 border border-emerald-500/30 rounded-2xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-medium text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                                <i class="fa-solid fa-circle-check"></i> AC (ACTIVE)
+                            </p>
+                            <div class="p-2 bg-emerald-500/10 rounded-lg text-emerald-400 border border-emerald-500/20">
+                                <i class="fa-solid fa-file-contract"></i>
+                            </div>
+                        </div>
+                        <h3 id="kpi-status-ac" class="text-2xl font-bold text-white mt-1">0</h3>
+                        <p id="kpi-status-ac-sub" class="text-[11px] text-slate-400 mt-0.5">0% dari Total Kontrak</p>
+
+                        <div id="kpi-ac-ca-alerts" class="hidden mt-2 space-y-1" onclick="event.stopPropagation()"></div>
+
+                        <div class="mt-2 pt-1.5 border-t border-emerald-500/20 space-y-0.5 text-[10px]">
+                            <div class="flex justify-between gap-2">
+                                <span class="text-slate-400">Total AF Kontrak:</span>
+                                <span id="kpi-ac-af" class="font-bold text-emerald-300 font-mono">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between gap-2">
+                                <span class="text-slate-400">Total Outstanding:</span>
+                                <span id="kpi-ac-outstanding" class="font-bold text-emerald-300 font-mono">Rp 0 (<span id="kpi-ac-os-pct">0%</span>)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-2 border-t border-slate-700/60">
+                        <p class="text-[9px] text-emerald-400 uppercase font-semibold mb-1">Rincian Product:</p>
+                        <div id="ac-product-breakdown" class="space-y-1 text-[10px]">
+                            <span class="text-slate-500 italic">Memuat...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARD CL -->
+                <div id="card-status-CL" onclick="toggleStatusCard('CL')" class="status-kpi-card bg-slate-800/70 border border-slate-600/50 rounded-2xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-medium text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                                <i class="fa-solid fa-folder-closed"></i> CL (CLOSED)
+                            </p>
+                            <div class="p-2 bg-slate-700/50 rounded-lg text-slate-300 border border-slate-600">
+                                <i class="fa-solid fa-lock"></i>
+                            </div>
+                        </div>
+                        <h3 id="kpi-status-cl" class="text-2xl font-bold text-white mt-1">0</h3>
+                        <p id="kpi-status-cl-sub" class="text-[11px] text-slate-400 mt-0.5">0% dari Total Kontrak</p>
+
+                        <div class="mt-2 pt-1.5 border-t border-slate-600/40 space-y-0.5 text-[10px]">
+                            <div class="flex justify-between gap-2">
+                                <span class="text-slate-400">Total AF Kontrak:</span>
+                                <span id="kpi-cl-af" class="font-bold text-slate-200 font-mono">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between gap-2">
+                                <span class="text-slate-400">Total Outstanding:</span>
+                                <span id="kpi-cl-outstanding" class="font-bold text-slate-200 font-mono">Rp 0 (<span id="kpi-cl-os-pct">0%</span>)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-2 border-t border-slate-700/60">
+                        <p class="text-[9px] text-slate-400 uppercase font-semibold mb-1">Rincian Product:</p>
+                        <div id="cl-product-breakdown" class="space-y-1 text-[10px]">
+                            <span class="text-slate-500 italic">Memuat...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARD PT -->
+                <div id="card-status-PT" onclick="toggleStatusCard('PT')" class="status-kpi-card bg-slate-800/70 border border-blue-500/30 rounded-2xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-medium text-blue-400 uppercase tracking-wider flex items-center gap-1.5">
+                                <i class="fa-solid fa-award"></i> PT (PAID / LUNAS)
+                            </p>
+                            <div class="p-2 bg-blue-500/10 rounded-lg text-blue-400 border border-blue-500/20">
+                                <i class="fa-solid fa-check-double"></i>
+                            </div>
+                        </div>
+                        <h3 id="kpi-status-pt" class="text-2xl font-bold text-white mt-1">0</h3>
+                        <p id="kpi-status-pt-sub" class="text-[11px] text-slate-400 mt-0.5">0% dari Total Kontrak</p>
+
+                        <div class="mt-2 pt-1.5 border-t border-blue-500/20 text-[10px]">
+                            <div class="flex justify-between gap-2">
+                                <span class="text-slate-400">Total AF Kontrak:</span>
+                                <span id="kpi-pt-af" class="font-bold text-blue-300 font-mono">Rp 0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-2 border-t border-slate-700/60">
+                        <p class="text-[9px] text-blue-400 uppercase font-semibold mb-1">Rincian Product:</p>
+                        <div id="pt-product-breakdown" class="space-y-1 text-[10px]">
+                            <span class="text-slate-500 italic">Memuat...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARD RP -->
+                <div id="card-status-RP" onclick="toggleStatusCard('RP')" class="status-kpi-card bg-slate-800/70 border border-rose-500/30 rounded-2xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-medium text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
+                                <i class="fa-solid fa-truck-pickup"></i> RP (REPO)
+                            </p>
+                            <div class="p-2 bg-rose-500/10 rounded-lg text-rose-400 border border-rose-500/20">
+                                <i class="fa-solid fa-ban"></i>
+                            </div>
+                        </div>
+                        <h3 id="kpi-status-rp" class="text-2xl font-bold text-white mt-1">0</h3>
+                        <p id="kpi-status-rp-sub" class="text-[11px] text-slate-400 mt-0.5">0% dari Total Kontrak</p>
+
+                        <div class="mt-2 pt-1.5 border-t border-rose-500/20 space-y-0.5 text-[10px]">
+                            <div class="flex justify-between gap-2">
+                                <span class="text-slate-400">Total AF Kontrak:</span>
+                                <span id="kpi-rp-af" class="font-bold text-rose-300 font-mono">Rp 0</span>
+                            </div>
+                            <div class="flex justify-between gap-2">
+                                <span class="text-slate-400">Total Outstanding:</span>
+                                <span id="kpi-rp-outstanding" class="font-bold text-rose-300 font-mono">Rp 0 (<span id="kpi-rp-os-pct">0%</span>)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-2 border-t border-slate-700/60">
+                        <p class="text-[9px] text-rose-400 uppercase font-semibold mb-1">Rincian Product:</p>
+                        <div id="rp-product-breakdown" class="space-y-1 text-[10px]">
+                            <span class="text-slate-500 italic">Memuat...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TABEL MONITORING KUALITAS PEMBAYARAN PER CA -->
+        <section class="bg-slate-800/70 border border-indigo-500/30 rounded-2xl p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-user-check text-indigo-400"></i> Kualitas Pembayaran &amp; Pergerakan Overdue per Credit Analyst (CA)
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        Rekapitulasi performa kolektibilitas kontrak berjalan (<strong class="text-slate-200">AC</strong>) dan posisi <strong class="text-rose-300">NPL (AC + RP dengan OVD &gt; 90 Hari)</strong> — Klik badge NPL untuk melihat breakdown customer
+                    </p>
+                </div>
+                <span id="ca-scorecard-badge" class="text-xs bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-1 rounded-lg font-medium self-start sm:self-center">
+                    0 CA Aktif
+                </span>
+            </div>
+
+            <div class="overflow-x-auto custom-scrollbar border border-slate-700/60 rounded-xl">
+                <table class="w-full text-left text-xs text-slate-300">
+                    <thead class="bg-slate-900/90 text-slate-400 font-medium uppercase tracking-wider border-b border-slate-700">
+                        <tr>
+                            <th class="px-3 py-3">Nama Credit Analyst (CA)</th>
+                            <th class="px-3 py-3 text-center">Kontrak AC</th>
+                            <th class="px-3 py-3 text-right">AF Outstanding (AC+RP)</th>
+                            <th class="px-3 py-3 text-center text-emerald-400">Current (0 Hr)</th>
+                            <th class="px-3 py-3 text-center text-yellow-400">OVD 1–7 Hr</th>
+                            <th class="px-3 py-3 text-center text-amber-400">OVD 8–19 Hr</th>
+                            <th class="px-3 py-3 text-center text-orange-400 bg-orange-950/30">Warning 20–29 Hr</th>
+                            <th class="px-3 py-3 text-center text-rose-400">OVD &ge; 30 Hr</th>
+                            <th class="px-3 py-3 text-center">Rata-rata Max OVD</th>
+                            <th class="px-3 py-3 text-center text-rose-300">NPL (&gt; 90 Hr | AC+RP)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ca-performance-body" class="divide-y divide-slate-700/50 bg-slate-800/40">
+                        <tr><td colspan="10" class="px-4 py-6 text-center text-slate-500 italic">Memuat matriks kualitas pembayaran CA...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- CHARTS SECTION: 3 GRAFIK TOP 10 -->
+        <section class="space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-800/60 border border-slate-700/70 rounded-xl px-4 py-2.5">
+                <p class="text-xs text-slate-300 font-medium">
+                    <i class="fa-solid fa-ranking-star text-amber-400 mr-1.5"></i>
+                    Konsentrasi Top 10 Portofolio (Jumlah Kontrak) — Otomatis menampilkan data saat mencari akun lunas (<span class="text-blue-300 font-semibold">PT/CL</span>)
+                </p>
+                <div class="flex items-center gap-2">
+                    <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Mode Status Grafik:</span>
+                    <div class="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-700 text-[11px]">
+                        <button onclick="setTop10StatusMode('AUTO')" id="top10-btn-AUTO" class="px-2.5 py-0.5 rounded font-semibold bg-indigo-600 text-white">Auto / Ikuti Filter</button>
+                        <button onclick="setTop10StatusMode('ALL')" id="top10-btn-ALL" class="px-2.5 py-0.5 rounded font-semibold text-slate-400 hover:text-white">Semua (ALL)</button>
+                        <button onclick="setTop10StatusMode('AC')" id="top10-btn-AC" class="px-2.5 py-0.5 rounded font-semibold text-slate-400 hover:text-white">AC Saja</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- 1. TOP 10 CUSTOMER -->
+                <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col">
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <h2 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-trophy text-amber-400"></i> Top 10 Customer
+                        </h2>
+                        <span id="badge-chart-cust" class="text-[10px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 font-medium">AR Info</span>
+                    </div>
+                    <div class="relative flex-grow min-h-[290px]">
+                        <canvas id="chart-top-customer"></canvas>
+                    </div>
+                </div>
+
+                <!-- 2. TOP 10 GROUP BOWHEER (KOLOM I) -->
+                <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col">
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <h2 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-building-shield text-indigo-400"></i> Top 10 Group Bowheer
+                        </h2>
+                        <span id="badge-chart-bowheer" class="text-[10px] px-2 py-0.5 rounded bg-indigo-950/60 border border-indigo-500/30 text-indigo-300 font-medium">Data Credit (Kol I)</span>
+                    </div>
+                    <div class="relative flex-grow min-h-[290px]">
+                        <canvas id="chart-top-group-bowheer"></canvas>
+                    </div>
+                </div>
+
+                <!-- 3. TOP 10 GROUP PROJECT OWNER (KOLOM K) -->
+                <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col">
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <h2 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-briefcase text-emerald-400"></i> Top 10 Group Project Owner
+                        </h2>
+                        <span id="badge-chart-owner" class="text-[10px] px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 font-medium">Data Credit (Kol K)</span>
+                    </div>
+                    <div class="relative flex-grow min-h-[290px]">
+                        <canvas id="chart-top-owner"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEBARAN PROVINSI & DISTRIBUSI SEGMENT -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-map-location-dot text-cyan-400"></i> Sebaran Provinsi / Wilayah (Top 10)
+                        </h2>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 font-medium">Data Credit</span>
+                    </div>
+                    <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-700 text-xs">
+                        <button onclick="setProvStatusFilter('ALL')" id="prov-btn-ALL" class="px-2.5 py-0.5 rounded font-medium bg-indigo-600 text-white">ALL</button>
+                        <button onclick="setProvStatusFilter('AC')" id="prov-btn-AC" class="px-2.5 py-0.5 rounded font-medium text-slate-400 hover:text-white">AC</button>
+                        <button onclick="setProvStatusFilter('CL')" id="prov-btn-CL" class="px-2.5 py-0.5 rounded font-medium text-slate-400 hover:text-white">CL</button>
+                        <button onclick="setProvStatusFilter('PT')" id="prov-btn-PT" class="px-2.5 py-0.5 rounded font-medium text-slate-400 hover:text-white">PT</button>
+                        <button onclick="setProvStatusFilter('RP')" id="prov-btn-RP" class="px-2.5 py-0.5 rounded font-medium text-slate-400 hover:text-white">RP</button>
+                    </div>
+                </div>
+
+                <div class="relative flex-grow min-h-[320px]">
+                    <canvas id="chart-sebaran-wilayah"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-chart-pie text-fuchsia-400"></i> Distribusi Segment Industry
+                        </h2>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-fuchsia-950/60 border border-fuchsia-500/30 text-fuchsia-300 font-medium shrink-0">Data Credit</span>
+                    </div>
+                    <div class="relative h-[200px] flex items-center justify-center">
+                        <canvas id="chart-segment"></canvas>
+                    </div>
+                </div>
+                <div id="segment-legend" class="mt-4 pt-4 border-t border-slate-700/60 space-y-2 text-xs"></div>
+            </div>
+        </section>
+
+        <!-- DATABASE TABLE -->
+        <section class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-table-list text-slate-400"></i> Rincian Database Unit &amp; Proyek
+                </h2>
+                <div class="flex items-center gap-2">
+                    <span id="table-row-count" class="text-xs bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg">0 Baris</span>
+                    <button onclick="exportToCSV()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs text-slate-200 rounded-lg transition">
+                        <i class="fa-solid fa-file-csv"></i> Export CSV
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto custom-scrollbar border border-slate-700/60 rounded-xl">
+                <table class="w-full text-left text-xs text-slate-300">
+                    <thead class="bg-slate-900/90 text-slate-400 font-medium uppercase tracking-wider border-b border-slate-700">
+                        <tr>
+                            <th class="px-3 py-3">No</th>
+                            <th class="px-3 py-3">NO KONTRAK</th>
+                            <th class="px-3 py-3">CREDIT ANALYST (CA)</th>
+                            <th class="px-3 py-3">NAMA CUSTOMER</th>
+                            <th class="px-3 py-3 text-center">OVD DAYS</th>
+                            <th class="px-3 py-3 text-center">MAX OVD</th>
+                            <th class="px-3 py-3">SUPPLIER</th>
+                            <th class="px-3 py-3">BRAND / UNIT</th>
+                            <th class="px-3 py-3">PRODUCT</th>
+                            <th class="px-3 py-3">CONTRACT STATUS</th>
+                            <th class="px-3 py-3">GROUP BOWHEER</th>
+                            <th class="px-3 py-3">GROUP PROJECT OWNER</th>
+                            <th class="px-3 py-3">SEGMENT</th>
+                            <th class="px-3 py-3">PROVINSI</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="divide-y divide-slate-700/50 bg-slate-800/40"></tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL REMINDER EARLY WARNING OVD 20-29 HARI -->
+    <div id="reminder-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-amber-500/50 rounded-2xl max-w-5xl w-full max-h-[88vh] flex flex-col shadow-2xl">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-amber-950/30 rounded-t-2xl">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-amber-500/20 text-amber-400 rounded-lg border border-amber-500/40">
+                        <i class="fa-solid fa-bell"></i>
+                    </div>
+                    <div>
+                        <h3 id="reminder-modal-title" class="text-base font-bold text-white">Daftar Reminder Early Warning (OVD Days 20 – 29 Hari)</h3>
+                        <p class="text-xs text-amber-300/80">Prioritas follow-up sebelum menyentuh batas OVD 30 hari</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="copyReminderList()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-regular fa-copy"></i> <span id="btn-copy-reminder-text">Salin Laporan WA</span>
+                    </button>
+                    <button onclick="closeReminderModal()" class="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition">
+                        <i class="fa-solid fa-xmark text-base"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-5 overflow-y-auto custom-scrollbar flex-grow">
+                <div class="overflow-x-auto border border-slate-800 rounded-xl">
+                    <table class="w-full text-left text-xs text-slate-300">
+                        <thead class="bg-slate-950 text-slate-400 uppercase text-[11px] border-b border-slate-800">
+                            <tr>
+                                <th class="px-3 py-2.5">No</th>
+                                <th class="px-3 py-2.5">Status Alert</th>
+                                <th class="px-3 py-2.5">Credit Analyst (CA)</th>
+                                <th class="px-3 py-2.5">No Kontrak</th>
+                                <th class="px-3 py-2.5">Nama Customer</th>
+                                <th class="px-3 py-2.5 text-center">OVD Days</th>
+                                <th class="px-3 py-2.5 text-center">Max OVD</th>
+                                <th class="px-3 py-2.5 text-right">AF Outstanding</th>
+                                <th class="px-3 py-2.5">Group Project Owner</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reminder-modal-body" class="divide-y divide-slate-800"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL BREAKDOWN CUSTOMER NPL (> 90 HARI | STATUS AC & RP) -->
+    <div id="npl-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-rose-500/50 rounded-2xl max-w-6xl w-full max-h-[90vh] flex flex-col shadow-2xl">
+            <div class="px-5 py-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-rose-950/30 rounded-t-2xl">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-rose-500/20 text-rose-400 rounded-lg border border-rose-500/40 shrink-0">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div>
+                        <h3 id="npl-modal-title" class="text-base font-bold text-white">Breakdown Customer NPL (OVD &gt; 90 Hari | Status AC &amp; RP)</h3>
+                        <p id="npl-modal-subtitle" class="text-xs text-rose-300/90 mt-0.5">0 Kontrak | Total AF Outstanding: Rp 0</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <div class="flex items-center bg-slate-950 p-1 rounded-lg border border-slate-700 text-[11px]">
+                        <button onclick="setNplModalStatusFilter('ALL')" id="npl-status-btn-ALL" class="px-2.5 py-0.5 rounded font-bold bg-rose-600 text-white">Semua (AC+RP)</button>
+                        <button onclick="setNplModalStatusFilter('AC')" id="npl-status-btn-AC" class="px-2.5 py-0.5 rounded font-bold text-slate-400 hover:text-white">AC Saja</button>
+                        <button onclick="setNplModalStatusFilter('RP')" id="npl-status-btn-RP" class="px-2.5 py-0.5 rounded font-bold text-slate-400 hover:text-white">RP Saja</button>
+                    </div>
+                    <button onclick="copyNplList()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-regular fa-copy"></i> <span id="btn-copy-npl-text">Salin WA</span>
+                    </button>
+                    <button onclick="exportNplCSV()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-csv"></i> CSV
+                    </button>
+                    <button onclick="closeNplModal()" class="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition">
+                        <i class="fa-solid fa-xmark text-base"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="px-5 pt-4 pb-2 bg-slate-950/60 border-b border-slate-800/80">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-rose-300 mb-2">Rekapitulasi per Customer NPL:</p>
+                <div id="npl-customer-summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-36 overflow-y-auto custom-scrollbar pr-1"></div>
+            </div>
+
+            <div class="p-5 overflow-y-auto custom-scrollbar flex-grow">
+                <div class="overflow-x-auto border border-slate-800 rounded-xl">
+                    <table class="w-full text-left text-xs text-slate-300">
+                        <thead class="bg-slate-950 text-slate-400 uppercase text-[11px] border-b border-slate-800">
+                            <tr>
+                                <th class="px-3 py-2.5">No</th>
+                                <th class="px-3 py-2.5">Status</th>
+                                <th class="px-3 py-2.5">Credit Analyst (CA)</th>
+                                <th class="px-3 py-2.5">No Kontrak</th>
+                                <th class="px-3 py-2.5">Nama Customer</th>
+                                <th class="px-3 py-2.5">Brand / Unit</th>
+                                <th class="px-3 py-2.5 text-center">OVD Days</th>
+                                <th class="px-3 py-2.5 text-center">Max OVD</th>
+                                <th class="px-3 py-2.5 text-right">AF Kontrak</th>
+                                <th class="px-3 py-2.5 text-right">AF Outstanding</th>
+                                <th class="px-3 py-2.5">Group Project Owner</th>
+                            </tr>
+                        </thead>
+                        <tbody id="npl-modal-body" class="divide-y divide-slate-800"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SPREADSHEET_ID = '1VUCL0zZIhNrc6X3bhWJL_hIDrKnhZXJm38DPCM2YHMU';
+        const GID_AR_INFO = '1098227073';
+        const CANDIDATE_CREDIT_SHEETS = [
+            'DATA CREDIT',
+            'DATA CREDIT ',
+            'Data Credit',
+            'DATA_CREDIT',
+            'Database Bowheer',
+            'BOWHEER'
+        ];
+        const CANDIDATE_CREDIT_GIDS = ['0', '1', '2', '3', '4', '5'];
+
+        let rawData = [];
+        let creditMasterRecords = [];
+        let creditMetaMap = {};
+        let arLookupByKontrak = {};
+
+        let filteredData = [];
+        let filteredDataNoStatus = [];
+        let filteredCreditRecords = [];
+        let filteredCreditRecordsNoStatus = [];
+        let warningAccounts = [];
+        let modalDisplayAccounts = [];
+
+        let nplAccounts = [];
+        let nplModalBaseAccounts = [];
+        let nplModalFilteredAccounts = [];
+        let nplModalCaFilter = null;
+        let nplModalStatusFilter = 'ALL';
+
+        let currentProvFilter = 'ALL';
+        let customerViewMode = 'GOOD';
+        let top10StatusMode = 'AUTO';
+
+        let chartCustomer = null;
+        let chartGroupBowheer = null;
+        let chartOwner = null;
+        let chartWilayah = null;
+        let chartSegment = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchGoogleSheetData();
+        });
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function normalizeKontrakKey(val) {
+            if (val === null || val === undefined) return '';
+            return String(val)
+                .trim()
+                .toUpperCase()
+                .replace(/^'+/, '')
+                .replace(/\s+/g, '');
+        }
+
+        function buildKontrakKeyVariants(val) {
+            const base = normalizeKontrakKey(val);
+            if (!base) return [];
+            const variants = new Set([base]);
+            const alnumOnly = base.replace(/[^A-Z0-9]/g, '');
+            if (alnumOnly) variants.add(alnumOnly);
+            const digitsOnly = base.replace(/\D/g, '');
+            if (digitsOnly.length >= 6) {
+                variants.add(digitsOnly);
+                variants.add(digitsOnly.replace(/^0+/, ''));
+            }
+            return [...variants];
+        }
+
+        function parseCurrencyNumber(valStr) {
+            if (!valStr || valStr === '-' || valStr === 'null' || valStr === 'undefined') return 0;
+            let str = String(valStr).replace(/Rp|RP|\s/g, '').trim();
+            if (!str) return 0;
+
+            if (str.includes('.') && !str.includes(',')) {
+                str = str.replace(/\./g, '');
+            } else if (str.includes('.') && str.includes(',')) {
+                if (str.lastIndexOf(',') > str.lastIndexOf('.')) {
+                    str = str.replace(/\./g, '').replace(',', '.');
+                } else {
+                    str = str.replace(/,/g, '');
+                }
+            } else {
+                str = str.replace(/,/g, '');
+            }
+
+            const num = parseFloat(str);
+            return isNaN(num) ? 0 : num;
+        }
+
+        function parseNumberOnly(valStr) {
+            if (valStr === null || valStr === undefined || valStr === '-' || valStr === 'null' || valStr === 'undefined') return 0;
+            const str = String(valStr).trim();
+            if (!str) return 0;
+            const match = str.match(/-?\d+/);
+            return match ? parseInt(match[0], 10) : 0;
+        }
+
+        function extractYearFromRow(row) {
+            const dateVal = getFieldValue(row, 'contract_date');
+            if (dateVal) {
+                const str = String(dateVal).trim();
+                const yearMatch = str.match(/\b(20\d{2}|19\d{2})\b/);
+                if (yearMatch) return yearMatch[1];
+
+                const slashMatch = str.match(/^\d{1,2}\/\d{1,2}\/(\d{2})(?:\s|$)/);
+                if (slashMatch) {
+                    const yy = parseInt(slashMatch[1], 10);
+                    return yy >= 50 ? '19' + slashMatch[1] : '20' + slashMatch[1];
+                }
+
+                const parts = str.split(/[\/\-\s]/);
+                for (let p of parts) {
+                    if (p.length === 4 && /^\d{4}$/.test(p)) return p;
+                }
+            }
+            return 'Lainnya';
+        }
+
+        function normalizeEntityName(rawName) {
+            if (!rawName) return '';
+            return String(rawName).trim().replace(/\s+/g, ' ').toUpperCase();
+        }
+
+        function formatEntityDisplay(rawName) {
+            if (!rawName) return '';
+            let cleaned = String(rawName).trim().replace(/\s+/g, ' ');
+            if (cleaned.toUpperCase().includes('WIRAKARYA SAKTI')) {
+                return 'PT Wirakarya Sakti';
+            }
+            return cleaned;
+        }
+
+        function normalizeProvinsiName(rawProv) {
+            if (!rawProv) return '';
+            let cleaned = String(rawProv).trim().replace(/\s+/g, ' ');
+            if (!cleaned || cleaned === '-' || cleaned === '0' || cleaned.toLowerCase() === 'null') return '';
+            const upper = cleaned.toUpperCase();
+            if (upper === 'DKI JAKARTA' || upper === 'JAKARTA') return 'DKI Jakarta';
+            if (upper === 'DI YOGYAKARTA' || upper === 'DIY' || upper === 'YOGYAKARTA') return 'DI Yogyakarta';
+            if (upper === 'KEPULAUAN RIAU' || upper === 'KEP. RIAU') return 'Kepulauan Riau';
+            if (upper === 'KEPULAUAN BANGKA BELITUNG' || upper === 'BANGKA BELITUNG') return 'Kepulauan Bangka Belitung';
+            return cleaned.toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
+        }
+
+        function normalizeSegmentName(rawSegment) {
+            if (!rawSegment) return '';
+            let cleaned = String(rawSegment).trim().replace(/\s+/g, ' ');
+            if (!cleaned || cleaned === '-' || cleaned === '0' || cleaned.toLowerCase() === 'null') return '';
+            const lower = cleaned.toLowerCase();
+
+            if (lower.includes('transportation') || lower.includes('logistics') || lower.includes('logistik')) {
+                return 'Transportation and Logistics';
+            }
+            if (lower === 'others' || lower === 'other') return 'Others';
+            if (lower.includes('mining') || lower.includes('tambang')) return 'Mining';
+            if (lower.includes('plantation') || lower.includes('kebun')) return 'Plantation';
+            if (lower.includes('forestry') || lower.includes('hutan')) return 'Forestry';
+            if (lower.includes('construction') || lower.includes('konstruksi')) return 'Construction';
+
+            return cleaned.replace(/\w\S*/g, function(txt) {
+                return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
             });
-            const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        }
+
+        function lookupCreditMeta(noKontrakRaw) {
+            if (!noKontrakRaw) return null;
+            const variants = buildKontrakKeyVariants(noKontrakRaw);
+            for (const key of variants) {
+                if (creditMetaMap[key]) return creditMetaMap[key];
+            }
+            return null;
+        }
+
+        function lookupArMeta(noKontrakRaw) {
+            if (!noKontrakRaw) return null;
+            const variants = buildKontrakKeyVariants(noKontrakRaw);
+            for (const key of variants) {
+                if (arLookupByKontrak[key]) return arLookupByKontrak[key];
+            }
+            return null;
+        }
+
+        function getFieldValue(row, fieldType) {
+            if (!row) return '';
+            const keys = Object.keys(row).filter(k => k !== '__cols');
+
+            const noKontrakRaw = (() => {
+                const key = keys.find(k => /^NO_KONTRAK$|^NO KONTRAK$/i.test(k.trim())) || keys[2];
+                return key && row[key] ? String(row[key]).trim() : '';
+            })();
+
+            const metaMatch = lookupCreditMeta(noKontrakRaw);
+
+            if (fieldType === 'no_kontrak') return noKontrakRaw;
+
+            if (fieldType === 'ca_name') {
+                const key = keys.find(k => /^USER_CA$|CREDIT_ANALYST|NAMA_CA/i.test(k.trim())) || keys[50];
+                const val = key && row[key] ? String(row[key]).trim() : '';
+                return val && val !== '-' ? val : 'Unassigned';
+            }
+
+            if (fieldType === 'customer') {
+                const key = keys.find(k => /^NAMA_CUSTOMER$|^NAMA CUSTOMER$|^CUSTOMER$/i.test(k.trim())) || keys[4];
+                return key && row[key] ? String(row[key]).trim() : '';
+            }
+
+            if (fieldType === 'supplier') {
+                const key = keys.find(k => /^SUPPLIER_NAME$|^NAMA_SUPPLIER$|^SUPPLIER$/i.test(k.trim())) || keys[46];
+                const val = key && row[key] ? String(row[key]).trim() : '';
+                return val !== '-' ? val : '';
+            }
+
+            if (fieldType === 'product') {
+                const key = keys.find(k => /^OBJ$|^Product$/i.test(k.trim())) || keys[5];
+                const val = key && row[key] ? String(row[key]).trim() : '';
+                return val && val !== '-' ? val : 'OTHER';
+            }
+
+            if (fieldType === 'brand_unit') {
+                const key = keys.find(k => /^BTM$|^Brand$|^NAMA_UNIT$/i.test(k.trim())) || keys[6];
+                let val = key && row[key] ? String(row[key]).trim() : '';
+                if (val && val !== '-') {
+                    const brandMatch = val.match(/^(ISUZU|HINO|MITSUBISHI|KOBELCO|XCMG|JCB|SANY|CAT|CATERPILLAR|KOMATSU|UD TRUCKS|UD|SHACMAN|VOLVO|DAIHATSU|TOYOTA|SANWARD|HELI|LIUGONG|ZOOMLION|MERCEDES|MERCY|FAW|ZOMLION|SUMITOMO)/i);
+                    if (brandMatch) {
+                        let matched = brandMatch[0].toUpperCase();
+                        if (matched === 'MERCY') return 'MERCEDES';
+                        if (matched === 'CATERPILLAR') return 'CAT';
+                        return matched;
+                    }
+                    const firstWord = val.split(' ')[0].trim().toUpperCase();
+                    if (firstWord.length > 1) return firstWord;
+                }
+                return val || '-';
+            }
+
+            if (fieldType === 'group_bowheer') {
+                if (metaMatch && metaMatch.groupBowheer) return metaMatch.groupBowheer;
+                const key = keys.find(k => /Group Bowheer|GROUP_BOWHEER/i.test(k.trim()));
+                const val = key && row[key] ? String(row[key]).trim() : '';
+                return val && val !== '-' ? val : '';
+            }
+
+            if (fieldType === 'group_owner') {
+                if (metaMatch && metaMatch.groupProjectOwner) return metaMatch.groupProjectOwner;
+                const key = keys.find(k => /Group Project Owner|GROUP_PROJECT_OWNER/i.test(k.trim()));
+                const val = key && row[key] ? String(row[key]).trim() : '';
+                return val && val !== '-' ? val : '';
+            }
+
+            if (fieldType === 'owner') {
+                if (metaMatch && metaMatch.groupProjectOwner) return metaMatch.groupProjectOwner;
+                if (metaMatch && metaMatch.owner) return metaMatch.owner;
+                const key = keys.find(k => /Project Owner|Direct Bowheer|PROJECT_OWNER|BOWHEER|OWNER/i.test(k.trim()));
+                const val = key && row[key] ? String(row[key]).trim() : '';
+                return val && val !== '-' ? val : '';
+            }
+
+            if (fieldType === 'lokasi') {
+                if (metaMatch && metaMatch.lokasi) return metaMatch.lokasi;
+                const key = keys.find(k => /Provinsi/i.test(k.trim()) && !/Kota/i.test(k.trim()));
+                const val = key && row[key] ? normalizeProvinsiName(row[key]) : '';
+                return val || '';
+            }
+
+            if (fieldType === 'segment') {
+                if (metaMatch && metaMatch.segment) return metaMatch.segment;
+                const key = keys.find(k => /^Segment$|^SEGMENT$|INDUSTRI|SEKTOR/i.test(k.trim()));
+                return key && row[key] ? normalizeSegmentName(row[key]) : '';
+            }
+
+            if (fieldType === 'ovd_days') {
+                const key = keys.find(k => /^OVD_DAYS$|^OVD DAYS$/i.test(k.trim())) || keys[24];
+                return key ? parseNumberOnly(row[key]) : 0;
+            }
+
+            if (fieldType === 'max_ovd') {
+                const key = keys.find(k => /^MAX_OVD$|^MAX OVD$/i.test(k.trim())) || keys[25];
+                return key ? parseNumberOnly(row[key]) : 0;
+            }
+
+            if (fieldType === 'tot_ovd') {
+                const key = keys.find(k => /^TOT_OVD$|^TOT OVD$/i.test(k.trim())) || keys[26];
+                return key ? parseNumberOnly(row[key]) : 0;
+            }
+
+            if (fieldType === 'ar7') return getFieldValue(row, 'ovd_days') > 7 ? 1 : 0;
+            if (fieldType === 'ar30') return getFieldValue(row, 'ovd_days') > 30 ? 1 : 0;
+            if (fieldType === 'ar60') return getFieldValue(row, 'ovd_days') > 60 ? 1 : 0;
+            if (fieldType === 'ar90') return getFieldValue(row, 'ovd_days') > 90 ? 1 : 0;
+
+            if (fieldType === 'contract_status') {
+                const contractStatusKey = keys.find(k => /^CONTRACT_STATUS$|^CONTRACT STATUS$/i.test(k.trim()));
+                if (contractStatusKey && row[contractStatusKey] && String(row[contractStatusKey]).trim() !== '') {
+                    return String(row[contractStatusKey]).trim();
+                }
+                if (row.__cols && row.__cols[33] && String(row.__cols[33]).trim() !== '') {
+                    return String(row.__cols[33]).trim();
+                }
+                const statusAgreeKey = keys.find(k => /^STATUS_AGREE$/i.test(k.trim()));
+                return statusAgreeKey && row[statusAgreeKey] ? String(row[statusAgreeKey]).trim() : '';
+            }
+
+            if (fieldType === 'af_kontrak') {
+                const key = keys.find(k => /^AF_KONTRAK$|^AF Kontrak$/i.test(k.trim())) || keys[12];
+                return key && row[key] ? String(row[key]).trim() : '0';
+            }
+
+            if (fieldType === 'outstanding') {
+                const key = keys.find(k => /^AFOUT$|^AF_OUTSTANDING$|^AF Outstanding$|^OUTSTANDING$/i.test(k.trim())) || keys[14];
+                return key && row[key] ? String(row[key]).trim() : '0';
+            }
+
+            if (fieldType === 'contract_date') {
+                const key = keys.find(k => /^TGL_BOOKING$|^CONTRACT_DATE$|Tanggal Booking/i.test(k.trim())) || keys[18] || keys[17];
+                return key && row[key] ? String(row[key]).trim() : '';
+            }
+            return '';
+        }
+
+        function normalizeContractStatus(rawStatus) {
+            if (!rawStatus) return 'AC';
+            const s = String(rawStatus).toUpperCase().trim();
+            if (s === 'AC' || s.includes('ACTIVE') || s.includes('AKTIF') || s === '1') return 'AC';
+            if (s === 'CL' || s.includes('CLOSE') || s.includes('CLOSED') || s.includes('SELESAI')) return 'CL';
+            if (s === 'PT' || s.includes('PAID') || s.includes('LUNAS')) return 'PT';
+            if (s === 'RP' || s.includes('REPO') || s.includes('REPOSSESSED') || s.includes('TARIK')) return 'RP';
+            return 'AC';
+        }
+
+        function isValidCreditMatrix(matrix) {
+            if (!matrix || matrix.length < 2) return false;
+            const topSample = matrix.slice(0, 8).map(r => r.join('|')).join(' ').toUpperCase();
+            const hasOwnerOrSegment = topSample.includes('OWNER') || topSample.includes('BOWHEER') || topSample.includes('SEGMENT');
+            const hasKontrak = topSample.includes('KONTRAK') || topSample.includes('AGREE') || matrix.length > 30;
+            return hasOwnerOrSegment && hasKontrak;
+        }
+
+        function fetchGvizJsonp(queryParams, requireCreditCols = false) {
+            return new Promise((resolve) => {
+                const callbackName = 'gvizCb_' + Math.random().toString(36).substring(2, 10);
+                const script = document.createElement('script');
+                const timeoutId = setTimeout(() => {
+                    cleanup();
+                    resolve([]);
+                }, 12000);
+
+                function cleanup() {
+                    clearTimeout(timeoutId);
+                    delete window[callbackName];
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                }
+
+                window[callbackName] = function(response) {
+                    cleanup();
+                    try {
+                        if (!response || response.status === 'error' || !response.table) {
+                            resolve([]);
+                            return;
+                        }
+                        const cols = response.table.cols || [];
+                        const rows = response.table.rows || [];
+                        const headers = cols.map((c, idx) => (c.label || c.id || `COL_${idx}`).trim());
+                        const matrix = [headers];
+
+                        rows.forEach(r => {
+                            const cells = r.c || [];
+                            const rowArr = headers.map((_, idx) => {
+                                const cell = cells[idx];
+                                if (!cell || cell.v === null || cell.v === undefined) return '';
+                                return cell.f !== undefined && cell.f !== null ? String(cell.f) : String(cell.v);
+                            });
+                            matrix.push(rowArr);
+                        });
+
+                        if (matrix.length > 1) {
+                            if (requireCreditCols && !isValidCreditMatrix(matrix)) {
+                                resolve([]);
+                                return;
+                            }
+                            resolve(matrix);
+                            return;
+                        }
+                    } catch (e) {
+                        console.warn('JSONP parse error:', e);
+                    }
+                    resolve([]);
+                };
+
+                script.onerror = function() {
+                    cleanup();
+                    resolve([]);
+                };
+
+                script.src = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?${queryParams}&tqx=out:json;responseHandler:${callbackName}`;
+                document.head.appendChild(script);
+            });
+        }
+
+        async function fetchCsvRowsMultiFallback(candidateUrls, jsonpQueries = [], requireCreditCols = false) {
+            const isLocalFile = window.location.protocol === 'file:';
+            let bestMatrix = [];
+
+            if (isLocalFile) {
+                for (const qParam of jsonpQueries) {
+                    const matrix = await fetchGvizJsonp(qParam, requireCreditCols);
+                    if (matrix && matrix.length > bestMatrix.length) {
+                        bestMatrix = matrix;
+                        if (!requireCreditCols && bestMatrix.length > 500) return bestMatrix;
+                    }
+                }
+                if (bestMatrix.length > 1) return bestMatrix;
+            }
+
+            for (const url of candidateUrls) {
+                try {
+                    const resp = await fetch(url);
+                    if (!resp.ok) continue;
+                    const csvText = await resp.text();
+                    if (!csvText || csvText.trim().startsWith('<!DOCTYPE html') || csvText.trim().startsWith('<html')) {
+                        continue;
+                    }
+                    const parsed = Papa.parse(csvText, {
+                        header: false,
+                        skipEmptyLines: 'greedy'
+                    });
+                    if (parsed && parsed.data && parsed.data.length > 1) {
+                        if (requireCreditCols && !isValidCreditMatrix(parsed.data)) {
+                            continue;
+                        }
+                        if (parsed.data.length > bestMatrix.length) {
+                            bestMatrix = parsed.data;
+                        }
+                        if (!requireCreditCols && bestMatrix.length > 500) {
+                            return bestMatrix;
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Gagal mengakses kandidat URL:', url, err);
+                }
+            }
+
+            if (bestMatrix.length > 1) return bestMatrix;
+
+            for (const qParam of jsonpQueries) {
+                const matrix = await fetchGvizJsonp(qParam, requireCreditCols);
+                if (matrix && matrix.length > bestMatrix.length) {
+                    bestMatrix = matrix;
+                }
+            }
+            return bestMatrix;
+        }
+
+        function convertMatrixToObjects(matrixRows) {
+            if (!matrixRows || matrixRows.length < 2) return [];
+            const headers = matrixRows[0].map((h, idx) => {
+                const clean = String(h || '').trim();
+                return clean ? clean : `COL_${idx}`;
+            });
+
+            const objects = [];
+            for (let i = 1; i < matrixRows.length; i++) {
+                const rowArr = matrixRows[i];
+                if (!rowArr || rowArr.length === 0) continue;
+                const obj = {};
+                headers.forEach((h, colIdx) => {
+                    obj[h] = rowArr[colIdx] !== undefined ? rowArr[colIdx] : '';
+                });
+                obj.__cols = rowArr;
+                objects.push(obj);
+            }
+            return objects;
+        }
+
+        async function fetchGoogleSheetData() {
+            updateSyncUI('loading', 'Memuat AR Info & Data Credit...');
+
+            const arCandidateUrls = [
+                `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${GID_AR_INFO}`,
+                `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&gid=${GID_AR_INFO}`
+            ];
+            const arJsonpQueries = [`gid=${GID_AR_INFO}`];
+
+            const creditCandidateUrls = [];
+            const creditJsonpQueries = [];
+
+            CANDIDATE_CREDIT_GIDS.forEach(gidVal => {
+                if (gidVal === GID_AR_INFO) return;
+                creditCandidateUrls.push(`https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${gidVal}`);
+                creditJsonpQueries.push(`gid=${gidVal}`);
+            });
+
+            CANDIDATE_CREDIT_SHEETS.forEach(sheetName => {
+                const enc = encodeURIComponent(sheetName);
+                creditCandidateUrls.push(`https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=${enc}`);
+                creditJsonpQueries.push(`sheet=${enc}`);
+            });
+
+            try {
+                const [arMatrix, creditMatrix] = await Promise.all([
+                    fetchCsvRowsMultiFallback(arCandidateUrls, arJsonpQueries, false),
+                    fetchCsvRowsMultiFallback(creditCandidateUrls, creditJsonpQueries, true)
+                ]);
+
+                creditMetaMap = {};
+                creditMasterRecords = [];
+
+                if (creditMatrix.length > 1) {
+                    let headerRowIdx = 0;
+                    for (let r = 0; r < Math.min(8, creditMatrix.length); r++) {
+                        const rowJoined = creditMatrix[r].join('|').toUpperCase();
+                        if (rowJoined.includes('KONTRAK') || rowJoined.includes('OWNER') || rowJoined.includes('BOWHEER') || rowJoined.includes('SEGMENT')) {
+                            headerRowIdx = r;
+                            break;
+                        }
+                    }
+
+                    const cHeaders = creditMatrix[headerRowIdx].map(h => String(h || '').trim());
+                    let kIdx = cHeaders.findIndex(h => /^NO_KONTRAK$|^NO KONTRAK$|NOMOR KONTRAK|NO_AGREE/i.test(h));
+                    let custIdx = cHeaders.findIndex(h => /^NAMA_CUSTOMER$|^NAMA CUSTOMER$|^CUSTOMER$/i.test(h));
+                    let directBowheerIdx = cHeaders.findIndex(h => /^Direct Bowheer$|^DIRECT_BOWHEER$/i.test(h));
+                    let groupBowheerIdx = cHeaders.findIndex(h => /^Group Bowheer$|^GROUP_BOWHEER$/i.test(h));
+                    let ownerIdx = cHeaders.findIndex(h => /^Project Owner$|^PROJECT_OWNER$/i.test(h));
+                    let groupOwnerIdx = cHeaders.findIndex(h => /^Group Project Owner$|^GROUP_PROJECT_OWNER$/i.test(h));
+                    let provIdx = cHeaders.findIndex(h => /Provinsi/i.test(h) && !/Kota/i.test(h));
+                    let segIdx = cHeaders.findIndex(h => /^Segment$|^SEGMENT$|INDUSTRI|SEKTOR/i.test(h));
+                    let statusIdx = cHeaders.findIndex(h => /^CONTRACT_STATUS$|^CONTRACT STATUS$/i.test(h));
+                    if (statusIdx === -1) {
+                        statusIdx = cHeaders.findIndex(h => /^STATUS_AGREE$/i.test(h));
+                    }
+
+                    if (kIdx === -1) kIdx = 0;
+                    if (custIdx === -1) custIdx = 3;
+                    if (directBowheerIdx === -1) directBowheerIdx = 7;
+                    if (groupBowheerIdx === -1) groupBowheerIdx = 8;
+                    if (ownerIdx === -1) ownerIdx = 9;
+                    if (groupOwnerIdx === -1) groupOwnerIdx = 10;
+                    if (provIdx === -1) provIdx = 12;
+                    if (segIdx === -1) segIdx = 13;
+                    if (statusIdx === -1) statusIdx = 22;
+
+                    const cleanStr = (val) => {
+                        const s = val ? String(val).trim() : '';
+                        return (s && s !== '-' && s !== '0' && s.toLowerCase() !== 'null') ? s : '';
+                    };
+
+                    for (let i = headerRowIdx + 1; i < creditMatrix.length; i++) {
+                        const cols = creditMatrix[i];
+                        if (!cols || cols.length === 0) continue;
+
+                        const rawKontrak = cleanStr(cols[kIdx]);
+                        const custVal = cleanStr(cols[custIdx]);
+                        const directBowheerVal = cleanStr(cols[directBowheerIdx]);
+                        const groupBowheerVal = cleanStr(cols[groupBowheerIdx]) || directBowheerVal;
+                        const ownerVal = cleanStr(cols[ownerIdx]);
+                        const groupProjectOwnerVal = cleanStr(cols[groupOwnerIdx]) || ownerVal;
+                        const provVal = cols[provIdx] ? normalizeProvinsiName(cols[provIdx]) : '';
+                        const segVal = cols[segIdx] ? normalizeSegmentName(cols[segIdx]) : '';
+                        const rawStatusVal = cleanStr(cols[statusIdx]);
+
+                        if (!rawKontrak && !groupBowheerVal && !groupProjectOwnerVal && !provVal && !segVal) continue;
+
+                        const normStatus = rawStatusVal ? normalizeContractStatus(rawStatusVal) : 'AC';
+
+                        const creditRec = {
+                            no_kontrak: rawKontrak,
+                            customer: custVal,
+                            directBowheer: directBowheerVal,
+                            groupBowheer: groupBowheerVal,
+                            owner: ownerVal,
+                            groupProjectOwner: groupProjectOwnerVal,
+                            lokasi: provVal,
+                            segment: segVal,
+                            status: normStatus
+                        };
+
+                        creditMasterRecords.push(creditRec);
+
+                        const keyVariants = buildKontrakKeyVariants(rawKontrak);
+                        keyVariants.forEach(kv => {
+                            creditMetaMap[kv] = creditRec;
+                        });
+                    }
+                }
+
+                const arObjects = convertMatrixToObjects(arMatrix);
+                arLookupByKontrak = {};
+
+                if (arObjects.length > 0) {
+                    rawData = arObjects.filter(r => {
+                        const keys = Object.keys(r).filter(k => k !== '__cols');
+                        const kKey = keys.find(k => /^NO_KONTRAK$|^NO KONTRAK$/i.test(k.trim())) || keys[2];
+                        return kKey && r[kKey] && String(r[kKey]).trim() !== '';
+                    });
+
+                    rawData.forEach(r => {
+                        const nk = getFieldValue(r, 'no_kontrak');
+                        const ca = getFieldValue(r, 'ca_name');
+                        const cu = getFieldValue(r, 'customer');
+                        const st = normalizeContractStatus(getFieldValue(r, 'contract_status'));
+                        const variants = buildKontrakKeyVariants(nk);
+                        variants.forEach(v => {
+                            arLookupByKontrak[v] = { ca_name: ca, customer: cu, status: st };
+                        });
+                    });
+
+                    creditMasterRecords.forEach(rec => {
+                        const arMatch = lookupArMeta(rec.no_kontrak);
+                        if (arMatch && arMatch.status) {
+                            rec.status = arMatch.status;
+                        }
+                    });
+
+                    const wrapperEl = document.getElementById('sync-status-wrapper');
+                    if (creditMasterRecords.length === 0) {
+                        wrapperEl.title = 'Peringatan: Tab DATA CREDIT tidak ditemukan atau belum dipublikasikan ke web.';
+                    } else {
+                        wrapperEl.title = `AR Info: ${rawData.length} baris | Master DATA CREDIT: ${creditMasterRecords.length} baris.`;
+                    }
+
+                    updateSyncUI('success', `AR Info: ${rawData.length} Kr | Data Credit: ${creditMasterRecords.length} Kr`);
+                    processDataAndRender();
+                } else {
+                    updateSyncUI('error', 'Gagal memuat AR Info');
+                }
+            } catch (err) {
+                console.error('Sync error:', err);
+                updateSyncUI('error', 'Gagal Sync Live');
+            }
+        }
+
+        function updateSyncUI(status, message) {
+            const indicator = document.getElementById('sync-status-indicator');
+            const text = document.getElementById('sync-status-text');
+            const icon = document.getElementById('sync-icon');
+
+            icon.classList.remove('fa-spin');
+
+            if (status === 'loading') {
+                indicator.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping';
+                text.innerText = message;
+                icon.classList.add('fa-spin');
+            } else if (status === 'success') {
+                indicator.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+                text.innerText = message;
+            } else {
+                indicator.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+                text.innerText = message;
+            }
+        }
+
+        function processDataAndRender() {
+            populateFilterDropdowns();
+            applyFilters();
+        }
+
+        function populateFilterDropdowns() {
+            const caList = [...new Set(rawData.map(d => getFieldValue(d, 'ca_name')).filter(v => v && v !== 'Unassigned'))];
+
+            const segments = [...new Set([
+                ...creditMasterRecords.map(c => c.segment),
+                ...rawData.map(d => getFieldValue(d, 'segment'))
+            ].filter(Boolean))];
+
+            const customers = [...new Set(rawData.map(d => getFieldValue(d, 'customer')).filter(Boolean))];
+
+            const lokasis = [...new Set([
+                ...creditMasterRecords.map(c => c.lokasi),
+                ...rawData.map(d => getFieldValue(d, 'lokasi'))
+            ].filter(Boolean))];
+
+            updateSelectOptions('filter-ca', caList, 'Semua Credit Analyst (CA)');
+            updateSelectOptions('filter-segment', segments, 'Semua Segment');
+            updateSelectOptions('filter-customer', customers, 'Semua Customer');
+            updateSelectOptions('filter-lokasi', lokasis, 'Semua Provinsi');
+        }
+
+        function updateSelectOptions(elementId, items, defaultLabel) {
+            const select = document.getElementById(elementId);
+            if (!select) return;
+            const currentValue = select.value;
+            select.innerHTML = `<option value="" class="bg-slate-900 text-slate-200">${defaultLabel}</option>`;
+            items.sort().forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item;
+                opt.textContent = item;
+                opt.className = 'bg-slate-900 text-slate-200';
+                if (item === currentValue) opt.selected = true;
+                select.appendChild(opt);
+            });
+        }
+
+        function onFilterCaChange() {
+            const val = document.getElementById('filter-ca').value;
+            updateActiveCaHeaderUI(val);
+            applyFilters();
+        }
+
+        function selectCaDirectly(caName) {
+            const filterEl = document.getElementById('filter-ca');
+            if (filterEl.value === caName) {
+                filterEl.value = '';
+                updateActiveCaHeaderUI('');
+            } else {
+                filterEl.value = caName;
+                updateActiveCaHeaderUI(caName);
+            }
+            applyFilters();
+        }
+
+        function updateActiveCaHeaderUI(caName) {
+            const badge = document.getElementById('active-ca-badge');
+            if (caName) {
+                badge.innerHTML = `<i class="fa-solid fa-user-tie mr-1"></i> CA: ${escapeHtml(caName)}`;
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+            } else {
+                badge.innerHTML = `<i class="fa-solid fa-users mr-1"></i> Semua CA`;
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40';
+            }
+        }
+
+        function toggleStatusCard(statusCode) {
+            const currentStatus = document.getElementById('filter-status').value;
+            if (currentStatus === statusCode) {
+                setGlobalStatusFilter('');
+            } else {
+                setGlobalStatusFilter(statusCode);
+            }
+        }
+
+        function setGlobalStatusFilter(statusCode) {
+            const statusSelect = document.getElementById('filter-status');
+            if (statusSelect) statusSelect.value = statusCode || '';
+
+            const activeKey = statusCode || 'ALL';
+
+            ['ALL', 'AC', 'CL', 'PT', 'RP'].forEach(s => {
+                const btn = document.getElementById(`ar-btn-${s}`);
+                if (!btn) return;
+                if (s === activeKey) {
+                    btn.className = 'px-2 py-0.5 rounded font-medium bg-indigo-600 text-white';
+                } else {
+                    btn.className = 'px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white';
+                }
+            });
+
+            const ringMap = {
+                AC: 'ring-2 ring-emerald-400 bg-emerald-950/30',
+                CL: 'ring-2 ring-slate-300 bg-slate-700/50',
+                PT: 'ring-2 ring-blue-400 bg-blue-950/30',
+                RP: 'ring-2 ring-rose-400 bg-rose-950/30'
+            };
+
+            ['AC', 'CL', 'PT', 'RP'].forEach(s => {
+                const card = document.getElementById(`card-status-${s}`);
+                if (!card) return;
+                card.classList.remove('ring-2', 'ring-emerald-400', 'bg-emerald-950/30', 'ring-slate-300', 'bg-slate-700/50', 'ring-blue-400', 'bg-blue-950/30', 'ring-rose-400', 'bg-rose-950/30');
+                if (s === statusCode) {
+                    ringMap[s].split(' ').forEach(cls => card.classList.add(cls));
+                }
+            });
+
+            const badge = document.getElementById('portfolio-status-badge');
+            const hint = document.getElementById('active-status-hint');
+            if (badge) {
+                badge.innerText = `Status: ${activeKey}`;
+                badge.className = statusCode
+                    ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                    : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40';
+            }
+            if (hint) {
+                if (statusCode) hint.classList.remove('hidden');
+                else hint.classList.add('hidden');
+            }
+
+            applyFilters();
+        }
+
+        function setTop10StatusMode(mode) {
+            top10StatusMode = mode;
+            ['AUTO', 'ALL', 'AC'].forEach(m => {
+                const btn = document.getElementById(`top10-btn-${m}`);
+                if (!btn) return;
+                btn.className = m === mode
+                    ? 'px-2.5 py-0.5 rounded font-semibold bg-indigo-600 text-white'
+                    : 'px-2.5 py-0.5 rounded font-semibold text-slate-400 hover:text-white';
+            });
+            renderCharts();
+        }
+
+        function applyFilters() {
+            const caVal = document.getElementById('filter-ca').value;
+            const statusVal = document.getElementById('filter-status').value;
+            const segVal = document.getElementById('filter-segment').value;
+            const custVal = document.getElementById('filter-customer').value;
+            const lokVal = document.getElementById('filter-lokasi').value;
+            const searchVal = document.getElementById('search-input').value.toLowerCase().trim();
+
+            filteredDataNoStatus = rawData.filter(row => {
+                const rowCa = getFieldValue(row, 'ca_name');
+                const rowCust = getFieldValue(row, 'customer');
+                const rowSupp = getFieldValue(row, 'supplier');
+                const rowProd = getFieldValue(row, 'product');
+                const rowBrand = getFieldValue(row, 'brand_unit');
+                const rowGroupBowheer = getFieldValue(row, 'group_bowheer');
+                const rowGroupOwner = getFieldValue(row, 'group_owner');
+                const rowLokasi = getFieldValue(row, 'lokasi');
+                const rowSeg = getFieldValue(row, 'segment');
+                const rowKontrak = getFieldValue(row, 'no_kontrak');
+                const rowStatus = normalizeContractStatus(getFieldValue(row, 'contract_status'));
+
+                const matchCa = !caVal || rowCa === caVal;
+                const matchSeg = !segVal || rowSeg === segVal;
+                const matchCust = !custVal || rowCust === custVal;
+                const matchLok = !lokVal || rowLokasi === lokVal;
+                const searchHaystack = `${rowCa} ${rowCust} ${rowSupp} ${rowGroupBowheer} ${rowGroupOwner} ${rowProd} ${rowBrand} ${rowLokasi} ${rowSeg} ${rowKontrak} ${rowStatus}`.toLowerCase();
+                const matchSearch = !searchVal || searchHaystack.includes(searchVal);
+
+                return matchCa && matchSeg && matchCust && matchLok && matchSearch;
+            });
+
+            filteredData = !statusVal
+                ? filteredDataNoStatus
+                : filteredDataNoStatus.filter(row => normalizeContractStatus(getFieldValue(row, 'contract_status')) === statusVal);
+
+            filteredCreditRecordsNoStatus = creditMasterRecords.filter(rec => {
+                const arInfoMatch = lookupArMeta(rec.no_kontrak);
+                const linkedCa = arInfoMatch ? arInfoMatch.ca_name : '';
+                const linkedCust = (arInfoMatch && arInfoMatch.customer) ? arInfoMatch.customer : rec.customer;
+
+                const matchCa = !caVal || linkedCa === caVal;
+                const matchSeg = !segVal || rec.segment === segVal;
+                const matchCust = !custVal || linkedCust === custVal;
+                const matchLok = !lokVal || rec.lokasi === lokVal;
+                const searchHaystack = `${linkedCa} ${linkedCust} ${rec.directBowheer} ${rec.groupBowheer} ${rec.owner} ${rec.groupProjectOwner} ${rec.lokasi} ${rec.segment} ${rec.no_kontrak} ${rec.status}`.toLowerCase();
+                const matchSearch = !searchVal || searchHaystack.includes(searchVal);
+
+                return matchCa && matchSeg && matchCust && matchLok && matchSearch;
+            });
+
+            filteredCreditRecords = !statusVal
+                ? filteredCreditRecordsNoStatus
+                : filteredCreditRecordsNoStatus.filter(rec => rec.status === statusVal);
+
+            evaluateEarlyWarningReminders();
+            evaluateNplAccounts();
+            renderKPIs();
+            renderCaPerformanceScorecard();
+            renderCharts();
+            renderWilayahChart();
+            renderTable();
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-ca').value = '';
+            document.getElementById('filter-segment').value = '';
+            document.getElementById('filter-customer').value = '';
+            document.getElementById('filter-lokasi').value = '';
+            document.getElementById('search-input').value = '';
+            updateActiveCaHeaderUI('');
+            setGlobalStatusFilter('');
+        }
+
+        function evaluateEarlyWarningReminders() {
+            warningAccounts = [];
+            filteredData.forEach(row => {
+                const status = normalizeContractStatus(getFieldValue(row, 'contract_status'));
+                if (status !== 'AC') return;
+
+                const ovdDays = getFieldValue(row, 'ovd_days');
+                if (ovdDays >= 20 && ovdDays < 30) {
+                    warningAccounts.push({
+                        no_kontrak: getFieldValue(row, 'no_kontrak') || '-',
+                        ca_name: getFieldValue(row, 'ca_name') || 'Unassigned',
+                        customer: formatEntityDisplay(getFieldValue(row, 'customer') || '-'),
+                        ovd_days: ovdDays,
+                        max_ovd: getFieldValue(row, 'max_ovd'),
+                        outstanding: parseCurrencyNumber(getFieldValue(row, 'outstanding')),
+                        owner: formatEntityDisplay(getFieldValue(row, 'group_owner') || '-')
+                    });
+                }
+            });
+
+            warningAccounts.sort((a, b) => b.ovd_days - a.ovd_days);
+
+            const banner = document.getElementById('early-warning-banner');
+            const exact20Count = warningAccounts.filter(x => x.ovd_days === 20).length;
+            const exact20Badge = document.getElementById('ew-exact20-badge');
+            const caFilterActive = document.getElementById('filter-ca').value;
+
+            if (warningAccounts.length > 0) {
+                banner.classList.remove('hidden');
+                document.getElementById('ew-total-count').innerText = warningAccounts.length;
+
+                document.getElementById('ew-banner-title').innerText = caFilterActive
+                    ? `Early Warning Overdue — Portofolio CA: ${caFilterActive} (OVD 20–29 Hari)`
+                    : `Early Warning Overdue (Zona Kritis 20–29 Hari Menuju OVD 30)`;
+
+                if (exact20Count > 0) {
+                    exact20Badge.classList.remove('hidden');
+                    exact20Badge.innerText = `${exact20Count} Akun Tepat OVD 20 Hari!`;
+                } else {
+                    exact20Badge.classList.add('hidden');
+                }
+
+                const totalWarningOs = warningAccounts.reduce((acc, item) => acc + item.outstanding, 0);
+                const fmtWarnOs = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(totalWarningOs);
+                const scopeLabel = caFilterActive ? `portofolio CA <strong class="text-white">${escapeHtml(caFilterActive)}</strong>` : `seluruh portofolio CA`;
+                const sampleNames = warningAccounts.slice(0, 3).map(w => `${w.customer} (${w.ovd_days} hr)`).join(', ');
+
+                document.getElementById('ew-summary-text').innerHTML = `
+                    Terdapat <strong class="text-amber-300">${warningAccounts.length} kontrak aktif</strong> (${fmtWarnOs}) pada ${scopeLabel} di rentang <strong class="text-white">OVD 20–29 hari</strong> yang berpotensi masuk OVD 30: <span class="text-amber-200 font-medium">${escapeHtml(sampleNames)}${warningAccounts.length > 3 ? ', dll.' : ''}</span>
+                `;
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function evaluateNplAccounts() {
+            nplAccounts = [];
+            filteredData.forEach(row => {
+                const status = normalizeContractStatus(getFieldValue(row, 'contract_status'));
+                if (status !== 'AC' && status !== 'RP') return;
+
+                const ovdDays = getFieldValue(row, 'ovd_days');
+                if (ovdDays > 90) {
+                    nplAccounts.push({
+                        status: status,
+                        no_kontrak: getFieldValue(row, 'no_kontrak') || '-',
+                        ca_name: getFieldValue(row, 'ca_name') || 'Unassigned',
+                        customer: formatEntityDisplay(getFieldValue(row, 'customer') || '-'),
+                        brand_unit: getFieldValue(row, 'brand_unit') || '-',
+                        product: getFieldValue(row, 'product') || '-',
+                        ovd_days: ovdDays,
+                        max_ovd: getFieldValue(row, 'max_ovd'),
+                        af_kontrak: parseCurrencyNumber(getFieldValue(row, 'af_kontrak')),
+                        outstanding: parseCurrencyNumber(getFieldValue(row, 'outstanding')),
+                        owner: formatEntityDisplay(getFieldValue(row, 'group_owner') || '-'),
+                        segment: getFieldValue(row, 'segment') || '-',
+                        lokasi: getFieldValue(row, 'lokasi') || '-'
+                    });
+                }
+            });
+
+            nplAccounts.sort((a, b) => b.outstanding - a.outstanding || b.ovd_days - a.ovd_days);
+        }
+
+        function openNplModal(specificCa = null) {
+            nplModalCaFilter = specificCa;
+            nplModalStatusFilter = 'ALL';
+
+            nplModalBaseAccounts = specificCa
+                ? nplAccounts.filter(item => item.ca_name === specificCa)
+                : [...nplAccounts];
+
+            setNplModalStatusFilter('ALL');
+            document.getElementById('npl-modal').classList.remove('hidden');
+        }
+
+        function closeNplModal() {
+            document.getElementById('npl-modal').classList.add('hidden');
+        }
+
+        function setNplModalStatusFilter(statusMode) {
+            nplModalStatusFilter = statusMode;
+            ['ALL', 'AC', 'RP'].forEach(mode => {
+                const btn = document.getElementById(`npl-status-btn-${mode}`);
+                if (!btn) return;
+                if (mode === statusMode) {
+                    btn.className = 'px-2.5 py-0.5 rounded font-bold bg-rose-600 text-white';
+                } else {
+                    btn.className = 'px-2.5 py-0.5 rounded font-bold text-slate-400 hover:text-white';
+                }
+            });
+
+            nplModalFilteredAccounts = statusMode === 'ALL'
+                ? [...nplModalBaseAccounts]
+                : nplModalBaseAccounts.filter(item => item.status === statusMode);
+
+            renderNplModalContent();
+        }
+
+        function renderNplModalContent() {
+            const titleEl = document.getElementById('npl-modal-title');
+            const subEl = document.getElementById('npl-modal-subtitle');
+            const summaryContainer = document.getElementById('npl-customer-summary');
+            const tbody = document.getElementById('npl-modal-body');
+
+            const caDropdownVal = document.getElementById('filter-ca').value;
+            const activeCaScope = nplModalCaFilter || caDropdownVal;
+
+            titleEl.innerText = activeCaScope
+                ? `Breakdown Customer NPL — CA: ${activeCaScope} (OVD > 90 Hari | AC & RP)`
+                : `Breakdown Customer NPL (OVD > 90 Hari | Status AC & RP)`;
+
+            const totalOs = nplModalFilteredAccounts.reduce((acc, x) => acc + x.outstanding, 0);
+            const countAc = nplModalFilteredAccounts.filter(x => x.status === 'AC').length;
+            const countRp = nplModalFilteredAccounts.filter(x => x.status === 'RP').length;
+            const fmtTotalOs = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(totalOs);
+
+            subEl.innerText = `${nplModalFilteredAccounts.length} Kontrak (AC: ${countAc} Kr | RP: ${countRp} Kr) • Total AF Outstanding NPL: ${fmtTotalOs}`;
+
+            const custMap = {};
+            nplModalFilteredAccounts.forEach(item => {
+                const key = normalizeEntityName(item.customer);
+                if (!custMap[key]) {
+                    custMap[key] = {
+                        customer: item.customer,
+                        count: 0,
+                        acCount: 0,
+                        rpCount: 0,
+                        os: 0,
+                        maxOvd: 0
+                    };
+                }
+                custMap[key].count += 1;
+                if (item.status === 'AC') custMap[key].acCount += 1;
+                if (item.status === 'RP') custMap[key].rpCount += 1;
+                custMap[key].os += item.outstanding;
+                if (item.ovd_days > custMap[key].maxOvd) custMap[key].maxOvd = item.ovd_days;
+            });
+
+            const sortedCustSummary = Object.values(custMap).sort((a, b) => b.os - a.os);
+            if (sortedCustSummary.length === 0) {
+                summaryContainer.innerHTML = `<span class="text-xs text-slate-400 italic col-span-full">Tidak ada customer NPL untuk kategori ini.</span>`;
+            } else {
+                summaryContainer.innerHTML = sortedCustSummary.map((c, i) => {
+                    const fmtCustOs = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 2 }).format(c.os);
+                    return `
+                        <div class="bg-slate-900 border border-rose-500/30 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-white truncate" title="${escapeHtml(c.customer)}">${i + 1}. ${escapeHtml(c.customer)}</p>
+                                <p class="text-[10px] text-slate-400">AC: <span class="text-emerald-400 font-bold">${c.acCount}</span> | RP: <span class="text-rose-400 font-bold">${c.rpCount}</span> | Max OVD: <span class="text-amber-300 font-mono">${c.maxOvd}d</span></p>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <p class="text-xs font-extrabold text-rose-300 font-mono">Rp ${fmtCustOs}</p>
+                                <p class="text-[10px] text-slate-400 font-mono">${c.count} Kr</p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            if (nplModalFilteredAccounts.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">Tidak ada kontrak NPL (OVD &gt; 90 hari) pada filter saat ini.</td></tr>`;
+            } else {
+                tbody.innerHTML = nplModalFilteredAccounts.map((item, idx) => {
+                    const statusBadge = item.status === 'RP'
+                        ? `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/40">RP (REPO)</span>`
+                        : `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">AC (ACTIVE)</span>`;
+
+                    const fmtAf = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(item.af_kontrak);
+                    const fmtOs = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(item.outstanding);
+
+                    return `
+                        <tr class="hover:bg-slate-800/70 transition">
+                            <td class="px-3 py-2.5 font-mono text-slate-400">${idx + 1}</td>
+                            <td class="px-3 py-2.5">${statusBadge}</td>
+                            <td class="px-3 py-2.5 font-semibold text-indigo-300">${escapeHtml(item.ca_name)}</td>
+                            <td class="px-3 py-2.5 font-mono text-cyan-400">${escapeHtml(item.no_kontrak)}</td>
+                            <td class="px-3 py-2.5 font-bold text-white">${escapeHtml(item.customer)}</td>
+                            <td class="px-3 py-2.5 text-slate-300">${escapeHtml(item.brand_unit)}</td>
+                            <td class="px-3 py-2.5 text-center font-extrabold text-rose-400 font-mono">${item.ovd_days} Hari</td>
+                            <td class="px-3 py-2.5 text-center font-mono text-slate-300">${item.max_ovd} Hari</td>
+                            <td class="px-3 py-2.5 text-right font-mono text-slate-300">${fmtAf}</td>
+                            <td class="px-3 py-2.5 text-right font-mono font-bold text-rose-300">${fmtOs}</td>
+                            <td class="px-3 py-2.5 text-slate-300">${escapeHtml(item.owner)}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+
+        function copyNplList() {
+            if (nplModalFilteredAccounts.length === 0) return;
+            const lines = nplModalFilteredAccounts.map((item, i) => {
+                const fmtOs = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(item.outstanding);
+                return `${i + 1}. *${item.customer}* [${item.status}] (${item.no_kontrak}) | CA: ${item.ca_name} | OVD: *${item.ovd_days} hr* | OS: ${fmtOs}`;
+            });
+            const nl = String.fromCharCode(10);
+            const text = `*LAPORAN BREAKDOWN CUSTOMER NPL (OVD > 90 HARI | AC & RP)*${nl}Total: ${nplModalFilteredAccounts.length} Kontrak${nl}${nl}${lines.join(nl)}`;
+            navigator.clipboard.writeText(text).then(() => {
+                const btnText = document.getElementById('btn-copy-npl-text');
+                btnText.innerText = 'Tersalin!';
+                setTimeout(() => { btnText.innerText = 'Salin WA'; }, 2000);
+            });
+        }
+
+        function exportNplCSV() {
+            const csvRows = [
+                ['STATUS', 'CREDIT ANALYST (CA)', 'NO KONTRAK', 'NAMA CUSTOMER', 'BRAND / UNIT', 'PRODUCT', 'OVD DAYS', 'MAX OVD', 'AF KONTRAK', 'AF OUTSTANDING', 'GROUP PROJECT OWNER', 'SEGMENT', 'PROVINSI']
+            ];
+
+            nplModalFilteredAccounts.forEach(r => {
+                csvRows.push([
+                    `"${r.status}"`,
+                    `"${r.ca_name}"`,
+                    `"${r.no_kontrak}"`,
+                    `"${r.customer}"`,
+                    `"${r.brand_unit}"`,
+                    `"${r.product}"`,
+                    `"${r.ovd_days}"`,
+                    `"${r.max_ovd}"`,
+                    `"${r.af_kontrak}"`,
+                    `"${r.outstanding}"`,
+                    `"${r.owner}"`,
+                    `"${r.segment}"`,
+                    `"${r.lokasi}"`
+                ]);
+            });
+
+            const nl = String.fromCharCode(10);
+            const csvString = csvRows.map(e => e.join(',')).join(nl);
+            const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Portfolio_AR_Filtered_${globalStatusFilter}_${new Date().toISOString().slice(0,10)}.csv`;
+            a.download = `Breakdown_Customer_NPL_${new Date().toISOString().slice(0,10)}.csv`;
             a.click();
         }
 
-        // Auto-load saat halaman dibuka
-        window.addEventListener('DOMContentLoaded', loadDataFromGoogleSheets);
+        function openReminderModal(specificCa = null) {
+            const modal = document.getElementById('reminder-modal');
+            const tbody = document.getElementById('reminder-modal-body');
+            const modalTitle = document.getElementById('reminder-modal-title');
+
+            modalDisplayAccounts = specificCa
+                ? warningAccounts.filter(item => item.ca_name === specificCa)
+                : [...warningAccounts];
+
+            modalTitle.innerText = specificCa
+                ? `Daftar Reminder Early Warning — CA: ${specificCa} (OVD 20–29 Hari)`
+                : `Daftar Reminder Early Warning (OVD Days 20 – 29 Hari)`;
+
+            if (modalDisplayAccounts.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Tidak ada kontrak aktif pada rentang OVD 20–29 hari untuk filter saat ini.</td></tr>`;
+            } else {
+                tbody.innerHTML = modalDisplayAccounts.map((item, idx) => {
+                    const sisaHari = 30 - item.ovd_days;
+                    const isExact20 = item.ovd_days === 20;
+                    const alertBadge = isExact20
+                        ? `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/40">TRIGGER 20 HARI (H-${sisaHari})</span>`
+                        : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">KRITIS (H-${sisaHari} ke OVD 30)</span>`;
+                    const fmtOs = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(item.outstanding);
+
+                    return `
+                        <tr class="hover:bg-slate-800/70 transition">
+                            <td class="px-3 py-2.5 font-mono text-slate-400">${idx + 1}</td>
+                            <td class="px-3 py-2.5">${alertBadge}</td>
+                            <td class="px-3 py-2.5 font-semibold text-indigo-300">${escapeHtml(item.ca_name)}</td>
+                            <td class="px-3 py-2.5 font-mono text-cyan-400">${escapeHtml(item.no_kontrak)}</td>
+                            <td class="px-3 py-2.5 font-bold text-white">${escapeHtml(item.customer)}</td>
+                            <td class="px-3 py-2.5 text-center font-extrabold text-orange-400 font-mono">${item.ovd_days} Hari</td>
+                            <td class="px-3 py-2.5 text-center font-mono text-slate-300">${item.max_ovd} Hari</td>
+                            <td class="px-3 py-2.5 text-right font-mono text-amber-300">${fmtOs}</td>
+                            <td class="px-3 py-2.5 text-slate-300">${escapeHtml(item.owner)}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeReminderModal() {
+            document.getElementById('reminder-modal').classList.add('hidden');
+        }
+
+        function copyReminderList() {
+            if (modalDisplayAccounts.length === 0) return;
+            const lines = modalDisplayAccounts.map((item, i) => {
+                const sisa = 30 - item.ovd_days;
+                return `${i + 1}. *${item.customer}* (${item.no_kontrak}) | CA: ${item.ca_name} | OVD: *${item.ovd_days} hari* (H-${sisa} menuju OVD 30)`;
+            });
+            const nl = String.fromCharCode(10);
+            const text = `*EARLY WARNING REMINDER OVD 20–29 HARI*${nl}Berikut akun aktif yang mendekati batas OVD 30 hari:${nl}${nl}${lines.join(nl)}`;
+            navigator.clipboard.writeText(text).then(() => {
+                const btnText = document.getElementById('btn-copy-reminder-text');
+                btnText.innerText = 'Tersalin!';
+                setTimeout(() => { btnText.innerText = 'Salin Laporan WA'; }, 2000);
+            });
+        }
+
+        function renderCaPerformanceScorecard() {
+            const tbody = document.getElementById('ca-performance-body');
+            const caStats = {};
+            const selectedCa = document.getElementById('filter-ca').value;
+
+            filteredData.forEach(row => {
+                const status = normalizeContractStatus(getFieldValue(row, 'contract_status'));
+                if (status !== 'AC' && status !== 'RP') return;
+
+                const ca = getFieldValue(row, 'ca_name') || 'Unassigned';
+                const ovd = getFieldValue(row, 'ovd_days');
+                const maxOvd = getFieldValue(row, 'max_ovd');
+                const os = parseCurrencyNumber(getFieldValue(row, 'outstanding'));
+
+                if (!caStats[ca]) {
+                    caStats[ca] = {
+                        totalAc: 0,
+                        totalOsAcRp: 0,
+                        current: 0,
+                        ovd1_7: 0,
+                        ovd8_19: 0,
+                        warn20_29: 0,
+                        ovd30plus: 0,
+                        nplCount: 0,
+                        nplOs: 0,
+                        sumMaxOvdAc: 0
+                    };
+                }
+
+                caStats[ca].totalOsAcRp += os;
+
+                if (status === 'AC') {
+                    caStats[ca].totalAc += 1;
+                    caStats[ca].sumMaxOvdAc += maxOvd;
+
+                    if (ovd <= 0) caStats[ca].current += 1;
+                    else if (ovd <= 7) caStats[ca].ovd1_7 += 1;
+                    else if (ovd <= 19) caStats[ca].ovd8_19 += 1;
+                    else if (ovd <= 29) caStats[ca].warn20_29 += 1;
+                    else caStats[ca].ovd30plus += 1;
+                }
+
+                if (ovd > 90) {
+                    caStats[ca].nplCount += 1;
+                    caStats[ca].nplOs += os;
+                }
+            });
+
+            const sortedCas = Object.entries(caStats)
+                .filter(([_, st]) => st.totalAc > 0 || st.nplCount > 0)
+                .sort((a, b) => b[1].totalOsAcRp - a[1].totalOsAcRp);
+
+            document.getElementById('ca-scorecard-badge').innerText = `${sortedCas.length} CA Aktif`;
+
+            if (sortedCas.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-6 text-center text-slate-500 italic">Tidak ada data kontrak berjalan untuk ditampilkan.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = sortedCas.map(([caName, st]) => {
+                const avgMaxOvd = st.totalAc > 0 ? (st.sumMaxOvdAc / st.totalAc).toFixed(1) : '0.0';
+                const fmtOs = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(st.totalOsAcRp);
+                const nplPct = st.totalOsAcRp > 0 ? ((st.nplOs / st.totalOsAcRp) * 100) : 0;
+                const nplPctStr = nplPct.toFixed(2);
+
+                let nplBadgeClass = 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+                if (nplPct > 5) {
+                    nplBadgeClass = 'bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border-rose-500/40 font-extrabold cursor-pointer';
+                } else if (st.nplCount > 0) {
+                    nplBadgeClass = 'bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border-amber-500/40 font-bold cursor-pointer';
+                }
+
+                const isSelected = selectedCa && selectedCa === caName;
+                const rowHighlight = isSelected ? 'bg-indigo-950/40 ring-1 ring-inset ring-indigo-500/50' : 'hover:bg-slate-700/40';
+                const safeCaArg = escapeHtml(caName).replace(/'/g, "\\'");
+
+                const warnCellContent = st.warn20_29 > 0
+                    ? `<button onclick="openReminderModal('${safeCaArg}')" class="px-2 py-0.5 rounded bg-orange-500/20 hover:bg-orange-500/40 text-orange-300 border border-orange-500/40 font-mono font-extrabold inline-flex items-center gap-1 transition" title="Klik untuk detail akun 20–29 hari CA ini">
+                        <span>${st.warn20_29}</span> <i class="fa-solid fa-bell text-[9px] animate-bounce"></i>
+                       </button>`
+                    : `<span class="font-mono text-slate-500">0</span>`;
+
+                const nplCellContent = st.nplCount > 0
+                    ? `<button onclick="openNplModal('${safeCaArg}')" class="px-2 py-0.5 rounded text-[11px] font-mono border ${nplBadgeClass} inline-flex items-center gap-1 transition" title="Klik untuk melihat breakdown customer NPL CA ini">
+                        <span>${nplPctStr}%</span> <span class="text-[9px] opacity-90">(${st.nplCount} Kr)</span> <i class="fa-solid fa-up-right-from-square text-[8px] opacity-75"></i>
+                       </button>`
+                    : `<span class="px-2 py-0.5 rounded text-[11px] font-mono border ${nplBadgeClass}">0.00% <span class="text-[9px] opacity-80">(0 Kr)</span></span>`;
+
+                return `
+                    <tr class="${rowHighlight} transition">
+                        <td class="px-3 py-2.5 font-bold text-slate-100">
+                            <button onclick="selectCaDirectly('${safeCaArg}')" class="text-left hover:text-indigo-300 transition flex items-center gap-2" title="Klik untuk filter/unfilter CA ini">
+                                <span>${escapeHtml(caName)}</span>
+                                ${isSelected ? '<span class="px-1.5 py-0.5 text-[9px] rounded bg-indigo-500/30 text-indigo-200 border border-indigo-400/40">AKTIF</span>' : ''}
+                            </button>
+                        </td>
+                        <td class="px-3 py-2.5 text-center font-mono font-bold text-white">${st.totalAc}</td>
+                        <td class="px-3 py-2.5 text-right font-mono text-emerald-300">${fmtOs}</td>
+                        <td class="px-3 py-2.5 text-center font-mono text-emerald-400 font-semibold">${st.current}</td>
+                        <td class="px-3 py-2.5 text-center font-mono text-yellow-400">${st.ovd1_7}</td>
+                        <td class="px-3 py-2.5 text-center font-mono text-amber-400">${st.ovd8_19}</td>
+                        <td class="px-3 py-2.5 text-center bg-orange-950/20">${warnCellContent}</td>
+                        <td class="px-3 py-2.5 text-center font-mono font-bold ${st.ovd30plus > 0 ? 'text-rose-400' : 'text-slate-500'}">${st.ovd30plus}</td>
+                        <td class="px-3 py-2.5 text-center font-mono text-slate-300">${avgMaxOvd} hr</td>
+                        <td class="px-3 py-2.5 text-center">${nplCellContent}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function setCustomerMode(mode) {
+            customerViewMode = mode;
+            const btnGood = document.getElementById('mode-btn-GOOD');
+            const btnWorst = document.getElementById('mode-btn-WORST');
+            const btnGoodSupp = document.getElementById('mode-btn-GOOD-SUPPLIER');
+            const btnWorstSupp = document.getElementById('mode-btn-WORST-SUPPLIER');
+
+            [btnGood, btnWorst, btnGoodSupp, btnWorstSupp].forEach(b => {
+                b.className = 'px-2 py-0.5 rounded font-bold text-slate-400 hover:text-white transition';
+            });
+
+            if (mode === 'GOOD') btnGood.className = 'px-2 py-0.5 rounded font-bold bg-emerald-600 text-white transition';
+            else if (mode === 'WORST') btnWorst.className = 'px-2 py-0.5 rounded font-bold bg-rose-600 text-white transition';
+            else if (mode === 'GOOD_SUPPLIER') btnGoodSupp.className = 'px-2 py-0.5 rounded font-bold bg-emerald-600 text-white transition';
+            else if (mode === 'WORST_SUPPLIER') btnWorstSupp.className = 'px-2 py-0.5 rounded font-bold bg-rose-600 text-white transition';
+            renderKPIs();
+        }
+
+        function setProvStatusFilter(status) {
+            currentProvFilter = status;
+            ['ALL', 'AC', 'CL', 'PT', 'RP'].forEach(s => {
+                const btn = document.getElementById(`prov-btn-${s}`);
+                if (s === status) {
+                    btn.className = 'px-2.5 py-0.5 rounded font-medium bg-indigo-600 text-white';
+                } else {
+                    btn.className = 'px-2.5 py-0.5 rounded font-medium text-slate-400 hover:text-white';
+                }
+            });
+            renderWilayahChart();
+        }
+
+        function renderStatusProductBreakdown(containerId, breakdownObj, colorTheme) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const entries = Object.entries(breakdownObj || {}).sort((a, b) => b[1].count - a[1].count);
+            if (entries.length === 0) {
+                container.innerHTML = `<span class="text-slate-500 italic">-</span>`;
+                return;
+            }
+            const textColor = colorTheme === 'emerald' ? 'text-emerald-300'
+                : colorTheme === 'blue' ? 'text-blue-300'
+                : colorTheme === 'rose' ? 'text-rose-300'
+                : 'text-slate-300';
+
+            container.innerHTML = entries.map(([prod, info]) => {
+                const fmtAf = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }).format(info.af);
+                return `
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-300 truncate max-w-[110px]" title="${escapeHtml(prod)}">${escapeHtml(prod)} (${info.count})</span>
+                        <span class="font-mono ${textColor}">Rp ${fmtAf}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderKPIs() {
+            const yearMap = {};
+            const productAfMap = {};
+            let grandTotalAfSum = 0;
+
+            const uniqueCustomers = new Set();
+            const uniqueGroupBowheers = new Set();
+
+            filteredData.forEach(row => {
+                const cName = getFieldValue(row, 'customer');
+                if (cName) uniqueCustomers.add(normalizeEntityName(cName));
+
+                const gbName = getFieldValue(row, 'group_bowheer');
+                if (gbName) uniqueGroupBowheers.add(normalizeEntityName(gbName));
+
+                const yr = extractYearFromRow(row);
+                const afNumRow = parseCurrencyNumber(getFieldValue(row, 'af_kontrak'));
+                const prodName = getFieldValue(row, 'product') || 'OTHER';
+
+                grandTotalAfSum += afNumRow;
+                productAfMap[prodName] = (productAfMap[prodName] || 0) + afNumRow;
+
+                if (!yearMap[yr]) yearMap[yr] = { count: 0, totalAf: 0 };
+                yearMap[yr].count++;
+                yearMap[yr].totalAf += afNumRow;
+            });
+
+            let countAC = 0, sumAfAC = 0, sumOutstandingAC = 0;
+            let countCL = 0, sumAfCL = 0, sumOutstandingCL = 0;
+            let countPT = 0, sumAfPT = 0, sumOutstandingPT = 0;
+            let countRP = 0, sumAfRP = 0, sumOutstandingRP = 0;
+            let acWarn20Count = 0;
+            const statusProductBreakdown = { AC: {}, CL: {}, PT: {}, RP: {} };
+
+            filteredDataNoStatus.forEach(row => {
+                const afNumRow = parseCurrencyNumber(getFieldValue(row, 'af_kontrak'));
+                const osNumRow = parseCurrencyNumber(getFieldValue(row, 'outstanding'));
+                const prodName = getFieldValue(row, 'product') || 'OTHER';
+                const ovdDays = getFieldValue(row, 'ovd_days');
+                const statusCode = normalizeContractStatus(getFieldValue(row, 'contract_status'));
+
+                if (statusProductBreakdown[statusCode]) {
+                    if (!statusProductBreakdown[statusCode][prodName]) {
+                        statusProductBreakdown[statusCode][prodName] = { count: 0, af: 0, os: 0 };
+                    }
+                    statusProductBreakdown[statusCode][prodName].count++;
+                    statusProductBreakdown[statusCode][prodName].af += afNumRow;
+                    statusProductBreakdown[statusCode][prodName].os += osNumRow;
+                }
+
+                if (statusCode === 'AC') {
+                    countAC++;
+                    sumAfAC += afNumRow;
+                    sumOutstandingAC += osNumRow;
+                    if (ovdDays >= 20 && ovdDays < 30) acWarn20Count++;
+                }
+                else if (statusCode === 'CL') { countCL++; sumAfCL += afNumRow; sumOutstandingCL += osNumRow; }
+                else if (statusCode === 'PT') { countPT++; sumAfPT += afNumRow; sumOutstandingPT += osNumRow; }
+                else if (statusCode === 'RP') { countRP++; sumAfRP += afNumRow; sumOutstandingRP += osNumRow; }
+            });
+
+            const totalKontrakFiltered = filteredData.length;
+            const totalKontrakAllStatus = filteredDataNoStatus.length;
+
+            document.getElementById('kpi-total-unit').innerText = totalKontrakFiltered;
+            document.getElementById('kpi-total-customer').innerText = uniqueCustomers.size;
+            document.getElementById('kpi-total-owner').innerText = uniqueGroupBowheers.size;
+
+            const fmtOverallAf = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(grandTotalAfSum);
+            document.getElementById('kpi-total-af-overall').innerText = fmtOverallAf;
+
+            const productContainer = document.getElementById('kpi-product-breakdown');
+            const sortedProducts = Object.entries(productAfMap).sort((a,b) => b[1] - a[1]);
+            if (sortedProducts.length > 0) {
+                productContainer.innerHTML = sortedProducts.map(([pName, pAf]) => {
+                    const fmtAf = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(pAf);
+                    return `
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-300 font-medium truncate max-w-[180px]" title="${escapeHtml(pName)}">${escapeHtml(pName)}:</span>
+                            <span class="text-indigo-300 font-mono text-[10px]">${fmtAf}</span>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                productContainer.innerHTML = `<span class="text-slate-500 italic">Tidak ada data product</span>`;
+            }
+
+            const sortedYears = Object.keys(yearMap).sort();
+            const yearBreakdownContainer = document.getElementById('kpi-year-breakdown');
+            if (sortedYears.length > 0) {
+                yearBreakdownContainer.innerHTML = sortedYears.map(y => {
+                    const fmtAf = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(yearMap[y].totalAf);
+                    return `
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-300 font-medium">${y}: <span class="text-emerald-400 font-bold">${yearMap[y].count} Kr</span></span>
+                            <span class="text-slate-400 font-mono text-[10px]">${fmtAf}</span>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                yearBreakdownContainer.innerHTML = `<span class="text-slate-500 italic">Tidak ada data tanggal</span>`;
+            }
+
+            const totalNplCount = nplAccounts.length;
+            const totalNplOs = nplAccounts.reduce((acc, item) => acc + item.outstanding, 0);
+            const totalOsAcAndRp = sumOutstandingAC + sumOutstandingRP;
+            const nplRatioCombined = totalOsAcAndRp > 0 ? ((totalNplOs / totalOsAcAndRp) * 100) : 0;
+            const fmtNplCompact = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }).format(totalNplOs);
+
+            document.getElementById('kpi-npl-count').innerText = `${totalNplCount} Kr`;
+            document.getElementById('kpi-npl-pct').innerText = `${nplRatioCombined.toFixed(2)}% | Rp ${fmtNplCompact}`;
+
+            document.getElementById('kpi-status-ac').innerText = countAC;
+            document.getElementById('kpi-status-ac-sub').innerText = `${totalKontrakAllStatus > 0 ? ((countAC/totalKontrakAllStatus)*100).toFixed(1) : 0}% dari Total Kontrak`;
+            document.getElementById('kpi-ac-af').innerText = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(sumAfAC);
+            const acOsPct = sumAfAC > 0 ? ((sumOutstandingAC / sumAfAC) * 100).toFixed(1) : '0';
+            document.getElementById('kpi-ac-outstanding').innerHTML = `${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(sumOutstandingAC)} (<span id="kpi-ac-os-pct">${acOsPct}%</span>)`;
+            renderStatusProductBreakdown('ac-product-breakdown', statusProductBreakdown.AC, 'emerald');
+
+            const acAlertBox = document.getElementById('kpi-ac-ca-alerts');
+            const alertBadges = [];
+
+            if (acWarn20Count > 0) {
+                alertBadges.push(`
+                    <button onclick="openReminderModal()" class="w-full text-left px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-[10px] font-bold flex items-center justify-between transition">
+                        <span><i class="fa-solid fa-bell mr-1 animate-pulse"></i> ${acWarn20Count} Kr OVD 20–29 Hr</span>
+                        <span class="underline">Cek</span>
+                    </button>
+                `);
+            }
+            if (nplRatioCombined > 5) {
+                alertBadges.push(`
+                    <button onclick="openNplModal()" class="w-full text-left px-2 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-[10px] font-bold flex items-center justify-between transition">
+                        <span><i class="fa-solid fa-circle-exclamation mr-1"></i> NPL (AC+RP): ${nplRatioCombined.toFixed(2)}%</span>
+                        <span class="underline">${totalNplCount} Kr</span>
+                    </button>
+                `);
+            } else if (totalNplCount > 0) {
+                alertBadges.push(`
+                    <button onclick="openNplModal()" class="w-full text-left px-2 py-1 rounded bg-slate-900/80 hover:bg-slate-900 border border-slate-700 text-slate-300 text-[10px] font-semibold flex items-center justify-between transition">
+                        <span>NPL (AC+RP &gt;90 Hr): ${nplRatioCombined.toFixed(2)}%</span>
+                        <span class="underline text-rose-300">${totalNplCount} Kr</span>
+                    </button>
+                `);
+            }
+
+            if (alertBadges.length > 0) {
+                acAlertBox.classList.remove('hidden');
+                acAlertBox.innerHTML = alertBadges.join('');
+            } else {
+                acAlertBox.classList.add('hidden');
+            }
+
+            document.getElementById('kpi-status-cl').innerText = countCL;
+            document.getElementById('kpi-status-cl-sub').innerText = `${totalKontrakAllStatus > 0 ? ((countCL/totalKontrakAllStatus)*100).toFixed(1) : 0}% dari Total Kontrak`;
+            document.getElementById('kpi-cl-af').innerText = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(sumAfCL);
+            const clOsPct = sumAfCL > 0 ? ((sumOutstandingCL / sumAfCL) * 100).toFixed(1) : '0';
+            document.getElementById('kpi-cl-outstanding').innerHTML = `${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(sumOutstandingCL)} (<span id="kpi-cl-os-pct">${clOsPct}%</span>)`;
+            renderStatusProductBreakdown('cl-product-breakdown', statusProductBreakdown.CL, 'slate');
+
+            document.getElementById('kpi-status-pt').innerText = countPT;
+            document.getElementById('kpi-status-pt-sub').innerText = `${totalKontrakAllStatus > 0 ? ((countPT/totalKontrakAllStatus)*100).toFixed(1) : 0}% dari Total Kontrak`;
+            document.getElementById('kpi-pt-af').innerText = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(sumAfPT);
+            renderStatusProductBreakdown('pt-product-breakdown', statusProductBreakdown.PT, 'blue');
+
+            document.getElementById('kpi-status-rp').innerText = countRP;
+            document.getElementById('kpi-status-rp-sub').innerText = `${totalKontrakAllStatus > 0 ? ((countRP/totalKontrakAllStatus)*100).toFixed(1) : 0}% dari Total Kontrak`;
+            document.getElementById('kpi-rp-af').innerText = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(sumAfRP);
+            const rpOsPct = sumAfRP > 0 ? ((sumOutstandingRP / sumAfRP) * 100).toFixed(1) : '0';
+            document.getElementById('kpi-rp-outstanding').innerHTML = `${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(sumOutstandingRP)} (<span id="kpi-rp-os-pct">${rpOsPct}%</span>)`;
+            renderStatusProductBreakdown('rp-product-breakdown', statusProductBreakdown.RP, 'rose');
+
+            const arDataset = filteredData;
+            const totalArCount = arDataset.length;
+            let countAr7 = 0, countAr30 = 0, countAr60 = 0, countAr20 = 0, sumOs20 = 0;
+
+            const customerAging = {};
+            const supplierAging = {};
+            const brandAging = {};
+
+            arDataset.forEach(row => {
+                const ar7 = getFieldValue(row, 'ar7');
+                const ar30 = getFieldValue(row, 'ar30');
+                const ar60 = getFieldValue(row, 'ar60');
+                const ovdDays = getFieldValue(row, 'ovd_days');
+                const maxOvd = getFieldValue(row, 'max_ovd');
+                const totOvd = getFieldValue(row, 'tot_ovd');
+                const osVal = parseCurrencyNumber(getFieldValue(row, 'outstanding'));
+                const statusRow = normalizeContractStatus(getFieldValue(row, 'contract_status'));
+
+                if (ar7 > 0) countAr7++;
+                if (ar30 > 0) countAr30++;
+                if (ar60 > 0) countAr60++;
+                if (statusRow === 'AC' && ovdDays >= 20 && ovdDays < 30) {
+                    countAr20++;
+                    sumOs20 += osVal;
+                }
+
+                const cName = getFieldValue(row, 'customer');
+                const cNorm = normalizeEntityName(cName);
+                if (cNorm) {
+                    if (!customerAging[cNorm]) {
+                        customerAging[cNorm] = { displayName: formatEntityDisplay(cName), count: 0, totalKontrak: 0, highestMaxOvd: 0, sumTotOvd: 0 };
+                    }
+                    customerAging[cNorm].totalKontrak += 1;
+                    if (ar7 > 0) customerAging[cNorm].count += 1;
+                    if (maxOvd > customerAging[cNorm].highestMaxOvd) customerAging[cNorm].highestMaxOvd = maxOvd;
+                    customerAging[cNorm].sumTotOvd += totOvd;
+                }
+
+                const sName = getFieldValue(row, 'supplier');
+                const sNorm = normalizeEntityName(sName);
+                if (sNorm) {
+                    if (!supplierAging[sNorm]) {
+                        supplierAging[sNorm] = { displayName: formatEntityDisplay(sName), count: 0, totalKontrak: 0, highestMaxOvd: 0, sumTotOvd: 0 };
+                    }
+                    supplierAging[sNorm].totalKontrak += 1;
+                    if (ar7 > 0) supplierAging[sNorm].count += 1;
+                    if (maxOvd > supplierAging[sNorm].highestMaxOvd) supplierAging[sNorm].highestMaxOvd = maxOvd;
+                    supplierAging[sNorm].sumTotOvd += totOvd;
+                }
+
+                const bName = getFieldValue(row, 'brand_unit');
+                const bNorm = normalizeEntityName(bName);
+                if (bNorm && bNorm !== '-') {
+                    if (!brandAging[bNorm]) brandAging[bNorm] = { displayName: bName, count: 0, totalKontrak: 0 };
+                    brandAging[bNorm].totalKontrak += 1;
+                    if (ar7 > 0) brandAging[bNorm].count += 1;
+                }
+            });
+
+            document.getElementById('ar7-val').innerText = `${countAr7} Kr`;
+            document.getElementById('ar7-pct').innerText = `${totalArCount > 0 ? ((countAr7/totalArCount)*100).toFixed(1) : 0}%`;
+
+            document.getElementById('ar20-val').innerText = `${countAr20} Kr`;
+            document.getElementById('ar20-os').innerText = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }).format(sumOs20);
+
+            document.getElementById('ar30-val').innerText = `${countAr30} Kr`;
+            document.getElementById('ar30-pct').innerText = `${totalArCount > 0 ? ((countAr30/totalArCount)*100).toFixed(1) : 0}%`;
+
+            document.getElementById('ar60-val').innerText = `${countAr60} Kr`;
+            document.getElementById('ar60-pct').innerText = `${totalArCount > 0 ? ((countAr60/totalArCount)*100).toFixed(1) : 0}%`;
+
+            const titleEl = document.getElementById('ar-top3-customer-title');
+            const topCustContainer = document.getElementById('ar-top3-customer');
+
+            if (customerViewMode === 'GOOD') {
+                titleEl.innerText = 'Top Good Payers (Max OVD < 7 Hari & Tot OVD < 7 Hari):';
+                titleEl.className = 'text-xs text-emerald-400 uppercase font-bold tracking-wider';
+
+                const goodCustomers = Object.values(customerAging)
+                    .filter(c => c.highestMaxOvd < 7 && c.sumTotOvd < 7 && c.totalKontrak >= 1)
+                    .sort((a, b) => b.totalKontrak - a.totalKontrak)
+                    .slice(0, 3);
+
+                if (goodCustomers.length > 0) {
+                    topCustContainer.innerHTML = goodCustomers.map((c, i) => `
+                        <div class="flex items-center justify-between gap-2 bg-slate-900/60 px-2.5 py-1.5 rounded-lg border border-emerald-500/20">
+                            <span class="text-slate-200 truncate font-medium max-w-[62%]" title="${escapeHtml(c.displayName)}">${i+1}. ${escapeHtml(c.displayName)}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="text-[9px] text-emerald-300 font-mono bg-emerald-500/15 px-1.5 py-0.5 rounded border border-emerald-500/30">Max:${c.highestMaxOvd}d | Tot:${c.sumTotOvd}d</span>
+                                <span class="font-bold text-emerald-400 font-mono text-xs">${c.totalKontrak} Kr</span>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    topCustContainer.innerHTML = `<span class="text-slate-500 italic text-xs">Tidak ada customer dengan Max OVD &lt; 7 &amp; Tot OVD &lt; 7 hari</span>`;
+                }
+            } else if (customerViewMode === 'WORST') {
+                titleEl.innerText = 'Top Worst Payers (AR > 7 Hari Terbanyak):';
+                titleEl.className = 'text-xs text-rose-400 uppercase font-bold tracking-wider';
+
+                const worstCustomers = Object.values(customerAging)
+                    .filter(c => c.count > 0)
+                    .sort((a, b) => b.count - a.count)
+                    .slice(0, 3);
+
+                if (worstCustomers.length > 0) {
+                    topCustContainer.innerHTML = worstCustomers.map((c, i) => `
+                        <div class="flex items-center justify-between gap-2 bg-slate-900/60 px-2.5 py-1.5 rounded-lg border border-rose-500/20">
+                            <span class="text-slate-200 truncate font-medium max-w-[62%]" title="${escapeHtml(c.displayName)}">${i+1}. ${escapeHtml(c.displayName)}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="text-[9px] text-rose-300 font-mono bg-rose-500/15 px-1.5 py-0.5 rounded border border-rose-500/30">Max:${c.highestMaxOvd}d | Tot:${c.sumTotOvd}d</span>
+                                <span class="font-bold text-rose-400 font-mono text-xs">${c.count}/${c.totalKontrak} Kr</span>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    topCustContainer.innerHTML = `<span class="text-emerald-400/80 italic text-xs"><i class="fa-solid fa-check-circle mr-1"></i> Tidak ada akun AR &gt; 7 Hari</span>`;
+                }
+            } else if (customerViewMode === 'GOOD_SUPPLIER') {
+                titleEl.innerText = 'Top Good Suppliers (Max OVD < 7 Hari & Tot OVD < 7 Hari):';
+                titleEl.className = 'text-xs text-emerald-400 uppercase font-bold tracking-wider';
+
+                const goodSuppliers = Object.values(supplierAging)
+                    .filter(s => s.highestMaxOvd < 7 && s.sumTotOvd < 7 && s.totalKontrak >= 1)
+                    .sort((a, b) => b.totalKontrak - a.totalKontrak)
+                    .slice(0, 3);
+
+                if (goodSuppliers.length > 0) {
+                    topCustContainer.innerHTML = goodSuppliers.map((s, i) => `
+                        <div class="flex items-center justify-between gap-2 bg-slate-900/60 px-2.5 py-1.5 rounded-lg border border-emerald-500/20">
+                            <span class="text-slate-200 truncate font-medium max-w-[62%]" title="${escapeHtml(s.displayName)}">${i+1}. ${escapeHtml(s.displayName)}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="text-[9px] text-emerald-300 font-mono bg-emerald-500/15 px-1.5 py-0.5 rounded border border-emerald-500/30">Max:${s.highestMaxOvd}d | Tot:${s.sumTotOvd}d</span>
+                                <span class="font-bold text-emerald-400 font-mono text-xs">${s.totalKontrak} Kr</span>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    topCustContainer.innerHTML = `<span class="text-slate-500 italic text-xs">Tidak ada supplier dengan Max OVD &lt; 7 &amp; Tot OVD &lt; 7 hari</span>`;
+                }
+            } else if (customerViewMode === 'WORST_SUPPLIER') {
+                titleEl.innerText = 'Top Worst Suppliers (AR > 7 Hari Terbanyak):';
+                titleEl.className = 'text-xs text-rose-400 uppercase font-bold tracking-wider';
+
+                const worstSuppliers = Object.values(supplierAging)
+                    .filter(s => s.count > 0)
+                    .sort((a, b) => b.count - a.count)
+                    .slice(0, 3);
+
+                if (worstSuppliers.length > 0) {
+                    topCustContainer.innerHTML = worstSuppliers.map((s, i) => `
+                        <div class="flex items-center justify-between gap-2 bg-slate-900/60 px-2.5 py-1.5 rounded-lg border border-rose-500/20">
+                            <span class="text-slate-200 truncate font-medium max-w-[62%]" title="${escapeHtml(s.displayName)}">${i+1}. ${escapeHtml(s.displayName)}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="text-[9px] text-rose-300 font-mono bg-rose-500/15 px-1.5 py-0.5 rounded border border-rose-500/30">Max:${s.highestMaxOvd}d | Tot:${s.sumTotOvd}d</span>
+                                <span class="font-bold text-rose-400 font-mono text-xs">${s.count}/${s.totalKontrak} Kr</span>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    topCustContainer.innerHTML = `<span class="text-emerald-400/80 italic text-xs"><i class="fa-solid fa-check-circle mr-1"></i> Tidak ada supplier dengan AR &gt; 7 Hari</span>`;
+                }
+            }
+
+            const topBrands = Object.values(brandAging)
+                .filter(b => b.count > 0)
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 3);
+
+            const topBrandContainer = document.getElementById('ar-top3-brand');
+            if (topBrands.length > 0) {
+                topBrandContainer.innerHTML = topBrands.map((b, i) => `
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-200 truncate font-medium max-w-[140px]" title="${escapeHtml(b.displayName)}">${i+1}. ${escapeHtml(b.displayName)}</span>
+                        <span class="font-bold text-amber-400 font-mono">${b.count} Kr</span>
+                    </div>
+                `).join('');
+            } else {
+                topBrandContainer.innerHTML = `<span class="text-emerald-400/80 italic"><i class="fa-solid fa-check-circle mr-1"></i> 0 Akun</span>`;
+            }
+        }
+
+        function buildHorizontalChart(canvasId, existingChart, sortedItems, barColor, datasetLabel) {
+            if (existingChart) existingChart.destroy();
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            return new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: sortedItems.map(item => item.displayName.length > 26 ? item.displayName.substring(0, 26) + '...' : item.displayName),
+                    datasets: [{
+                        label: datasetLabel,
+                        data: sortedItems.map(item => item.count),
+                        backgroundColor: barColor,
+                        borderRadius: 6,
+                        barPercentage: 0.7
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => {
+                                    const idx = items[0].dataIndex;
+                                    return sortedItems[idx] ? sortedItems[idx].displayName : '';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { beginAtZero: true, grid: { color: 'rgba(51, 65, 85, 0.3)' }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+                        y: { grid: { display: false }, ticks: { color: '#e2e8f0', font: { size: 11, weight: '600' } } }
+                    }
+                }
+            });
+        }
+
+        function renderCharts() {
+            const statusVal = document.getElementById('filter-status').value;
+            const searchVal = document.getElementById('search-input').value.trim();
+            const custVal = document.getElementById('filter-customer').value;
+
+            let targetArForTop10 = filteredData;
+            let targetCreditForTop10 = filteredCreditRecords;
+            let statusTagLabel = statusVal || 'ALL';
+
+            if (top10StatusMode === 'ALL') {
+                targetArForTop10 = filteredDataNoStatus;
+                targetCreditForTop10 = filteredCreditRecordsNoStatus;
+                statusTagLabel = 'ALL';
+            } else if (top10StatusMode === 'AC') {
+                targetArForTop10 = filteredDataNoStatus.filter(r => normalizeContractStatus(getFieldValue(r, 'contract_status')) === 'AC');
+                targetCreditForTop10 = filteredCreditRecordsNoStatus.filter(rec => rec.status === 'AC');
+                statusTagLabel = 'AC';
+            } else {
+                if (!statusVal) {
+                    const acOnlyAr = filteredDataNoStatus.filter(r => normalizeContractStatus(getFieldValue(r, 'contract_status')) === 'AC');
+                    if (acOnlyAr.length > 0 && !searchVal && !custVal) {
+                        targetArForTop10 = acOnlyAr;
+                        targetCreditForTop10 = filteredCreditRecordsNoStatus.filter(rec => rec.status === 'AC');
+                        statusTagLabel = 'AC';
+                    } else if ((searchVal || custVal) && acOnlyAr.length === 0) {
+                        targetArForTop10 = filteredDataNoStatus;
+                        targetCreditForTop10 = filteredCreditRecordsNoStatus;
+                        statusTagLabel = 'ALL (Lunas/Closed)';
+                    } else {
+                        targetArForTop10 = filteredDataNoStatus;
+                        targetCreditForTop10 = filteredCreditRecordsNoStatus;
+                        statusTagLabel = 'ALL';
+                    }
+                }
+            }
+
+            document.getElementById('badge-chart-cust').innerText = `AR Info • ${statusTagLabel}`;
+            document.getElementById('badge-chart-bowheer').innerText = `Kolom I • ${statusTagLabel}`;
+            document.getElementById('badge-chart-owner').innerText = `Kolom K • ${statusTagLabel}`;
+
+            const custCounts = {};
+            targetArForTop10.forEach(r => {
+                const rawC = getFieldValue(r, 'customer');
+                if (!rawC) return;
+                const normKey = normalizeEntityName(rawC);
+                if (!custCounts[normKey]) {
+                    custCounts[normKey] = { displayName: formatEntityDisplay(rawC), count: 0 };
+                }
+                custCounts[normKey].count += 1;
+            });
+            const sortedCust = Object.values(custCounts).sort((a,b) => b.count - a.count).slice(0, 10);
+            chartCustomer = buildHorizontalChart('chart-top-customer', chartCustomer, sortedCust, 'rgba(99, 102, 241, 0.85)', `Kontrak (${statusTagLabel})`);
+
+            const groupBowheerCounts = {};
+            targetCreditForTop10.forEach(rec => {
+                const rawGb = rec.groupBowheer;
+                if (!rawGb) return;
+                const normKey = normalizeEntityName(rawGb);
+                if (!groupBowheerCounts[normKey]) {
+                    groupBowheerCounts[normKey] = { displayName: formatEntityDisplay(rawGb), count: 0 };
+                }
+                groupBowheerCounts[normKey].count += 1;
+            });
+            const sortedGroupBowheer = Object.values(groupBowheerCounts).sort((a,b) => b.count - a.count).slice(0, 10);
+            chartGroupBowheer = buildHorizontalChart('chart-top-group-bowheer', chartGroupBowheer, sortedGroupBowheer, 'rgba(139, 92, 246, 0.85)', `Kontrak (${statusTagLabel})`);
+
+            const groupOwnerCounts = {};
+            targetCreditForTop10.forEach(rec => {
+                const rawGo = rec.groupProjectOwner;
+                if (!rawGo) return;
+                const normKey = normalizeEntityName(rawGo);
+                if (!groupOwnerCounts[normKey]) {
+                    groupOwnerCounts[normKey] = { displayName: formatEntityDisplay(rawGo), count: 0 };
+                }
+                groupOwnerCounts[normKey].count += 1;
+            });
+            const sortedGroupOwner = Object.values(groupOwnerCounts).sort((a,b) => b.count - a.count).slice(0, 10);
+            chartOwner = buildHorizontalChart('chart-top-owner', chartOwner, sortedGroupOwner, 'rgba(16, 185, 129, 0.85)', `Kontrak (${statusTagLabel})`);
+
+            const segCounts = {};
+            targetCreditForTop10.forEach(rec => {
+                const s = rec.segment;
+                if (s) segCounts[s] = (segCounts[s] || 0) + 1;
+            });
+            const sortedSeg = Object.entries(segCounts).sort((a,b) => b[1] - a[1]);
+            const segColors = ['#6366f1', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#8b5cf6', '#f43f5e', '#14b8a6'];
+
+            if (chartSegment) chartSegment.destroy();
+            chartSegment = new Chart(document.getElementById('chart-segment').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: sortedSeg.map(s => s[0]),
+                    datasets: [{
+                        data: sortedSeg.map(s => s[1]),
+                        backgroundColor: segColors,
+                        borderWidth: 2,
+                        borderColor: '#1e293b'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '65%',
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            const totalSeg = sortedSeg.reduce((acc, s) => acc + s[1], 0);
+            document.getElementById('segment-legend').innerHTML = sortedSeg.map((s, idx) => {
+                const pct = totalSeg > 0 ? ((s[1]/totalSeg)*100).toFixed(1) : 0;
+                const color = segColors[idx % segColors.length];
+                return `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2 truncate pr-2">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${color}"></span>
+                            <span class="text-slate-300 truncate">${escapeHtml(s[0])}</span>
+                        </div>
+                        <span class="font-bold text-white shrink-0 font-mono">${s[1]} (${pct}%)</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderWilayahChart() {
+            const targetWilayahData = currentProvFilter === 'ALL'
+                ? filteredCreditRecords
+                : filteredCreditRecords.filter(rec => rec.status === currentProvFilter);
+
+            const lokCounts = {};
+            targetWilayahData.forEach(rec => {
+                const l = rec.lokasi;
+                if (l) lokCounts[l] = (lokCounts[l] || 0) + 1;
+            });
+            const sortedLok = Object.entries(lokCounts).sort((a,b) => b[1] - a[1]).slice(0, 10);
+
+            if (chartWilayah) chartWilayah.destroy();
+            chartWilayah = new Chart(document.getElementById('chart-sebaran-wilayah').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: sortedLok.map(l => l[0]),
+                    datasets: [{
+                        label: `Jumlah Kontrak Provinsi - Data Credit (${currentProvFilter})`,
+                        data: sortedLok.map(l => l[1]),
+                        backgroundColor: 'rgba(6, 182, 212, 0.85)',
+                        borderRadius: 6,
+                        barPercentage: 0.55
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: 'rgba(51, 65, 85, 0.3)' }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+                        x: { grid: { display: false }, ticks: { color: '#e2e8f0', font: { size: 11, weight: '600' } } }
+                    }
+                }
+            });
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('table-body');
+            document.getElementById('table-row-count').innerText = `${filteredData.length} Baris`;
+
+            if (filteredData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="14" class="px-4 py-8 text-center text-slate-400">Tidak ada data yang sesuai dengan filter.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filteredData.slice(0, 150).map((row, idx) => {
+                const status = normalizeContractStatus(getFieldValue(row, 'contract_status'));
+                let badgeClass = 'bg-slate-700 text-slate-200 border-slate-600';
+                let statusLabel = status;
+
+                if (status === 'AC') { badgeClass = 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'; statusLabel = 'AC (Active)'; }
+                else if (status === 'CL') { badgeClass = 'bg-slate-600/30 text-slate-300 border-slate-500/40'; statusLabel = 'CL (Closed)'; }
+                else if (status === 'PT') { badgeClass = 'bg-blue-500/20 text-blue-400 border-blue-500/30'; statusLabel = 'PT (Paid)'; }
+                else if (status === 'RP') { badgeClass = 'bg-rose-500/20 text-rose-400 border-rose-500/30'; statusLabel = 'RP (Repo)'; }
+
+                const ovdVal = getFieldValue(row, 'ovd_days');
+                const maxOvdVal = getFieldValue(row, 'max_ovd');
+                let ovdColor = 'text-slate-400';
+                if (ovdVal > 90 && (status === 'AC' || status === 'RP')) ovdColor = 'text-rose-400 font-extrabold underline';
+                else if (ovdVal > 60) ovdColor = 'text-rose-400 font-extrabold';
+                else if (ovdVal >= 30) ovdColor = 'text-rose-400 font-bold';
+                else if (ovdVal >= 20) ovdColor = 'text-orange-400 font-extrabold';
+                else if (ovdVal > 7) ovdColor = 'text-amber-400 font-bold';
+
+                let maxOvdColor = 'text-slate-400';
+                if (maxOvdVal > 60) maxOvdColor = 'text-rose-400 font-bold';
+                else if (maxOvdVal > 30) maxOvdColor = 'text-amber-400 font-bold';
+                else if (maxOvdVal > 7) maxOvdColor = 'text-yellow-400';
+
+                const isWarnRow = status === 'AC' && ovdVal >= 20 && ovdVal < 30;
+                const isNplRow = (status === 'AC' || status === 'RP') && ovdVal > 90;
+                const rowClass = isNplRow
+                    ? 'bg-rose-950/20 hover:bg-rose-950/40 transition'
+                    : isWarnRow
+                        ? 'bg-amber-950/20 hover:bg-amber-950/40 transition'
+                        : 'hover:bg-slate-700/40 transition';
+
+                return `
+                    <tr class="${rowClass}">
+                        <td class="px-3 py-2.5 text-slate-400 font-mono text-[11px]">${idx + 1}</td>
+                        <td class="px-3 py-2.5 font-mono text-indigo-300 text-[11px] font-semibold">
+                            ${escapeHtml(getFieldValue(row, 'no_kontrak') || '-')}
+                            ${isNplRow ? '<span class="ml-1 px-1.5 py-0.2 rounded bg-rose-500/30 text-rose-300 text-[9px] font-bold">NPL</span>' : ''}
+                            ${isWarnRow ? '<span class="ml-1 px-1.5 py-0.2 rounded bg-amber-500/30 text-amber-300 text-[9px] font-bold">WARN</span>' : ''}
+                        </td>
+                        <td class="px-3 py-2.5 text-slate-200 font-semibold">${escapeHtml(getFieldValue(row, 'ca_name'))}</td>
+                        <td class="px-3 py-2.5 font-bold text-white">${escapeHtml(formatEntityDisplay(getFieldValue(row, 'customer') || '-'))}</td>
+                        <td class="px-3 py-2.5 text-center font-mono ${ovdColor}">${ovdVal}</td>
+                        <td class="px-3 py-2.5 text-center font-mono ${maxOvdColor}">${maxOvdVal}</td>
+                        <td class="px-3 py-2.5 text-slate-300">${escapeHtml(formatEntityDisplay(getFieldValue(row, 'supplier') || '-'))}</td>
+                        <td class="px-3 py-2.5 text-slate-200 font-semibold">${escapeHtml(getFieldValue(row, 'brand_unit'))}</td>
+                        <td class="px-3 py-2.5 text-indigo-300 font-medium">${escapeHtml(getFieldValue(row, 'product'))}</td>
+                        <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${badgeClass}">${statusLabel}</span></td>
+                        <td class="px-3 py-2.5 font-semibold text-indigo-300">${escapeHtml(formatEntityDisplay(getFieldValue(row, 'group_bowheer') || '-'))}</td>
+                        <td class="px-3 py-2.5 font-semibold text-emerald-300">${escapeHtml(formatEntityDisplay(getFieldValue(row, 'group_owner') || '-'))}</td>
+                        <td class="px-3 py-2.5 text-slate-300">${escapeHtml(getFieldValue(row, 'segment') || '-')}</td>
+                        <td class="px-3 py-2.5 text-cyan-300 font-medium">${escapeHtml(getFieldValue(row, 'lokasi') || '-')}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function exportToCSV() {
+            const csvRows = [
+                ['NO KONTRAK', 'CREDIT ANALYST (CA)', 'NAMA CUSTOMER', 'OVD DAYS', 'MAX OVD', 'TOT OVD', 'SUPPLIER', 'BRAND / UNIT', 'PRODUCT', 'CONTRACT STATUS', 'GROUP BOWHEER', 'GROUP PROJECT OWNER', 'SEGMENT', 'PROVINSI', 'AF KONTRAK', 'AF OUTSTANDING']
+            ];
+
+            filteredData.forEach(r => {
+                csvRows.push([
+                    `"${getFieldValue(r, 'no_kontrak')}"`,
+                    `"${getFieldValue(r, 'ca_name')}"`,
+                    `"${formatEntityDisplay(getFieldValue(r, 'customer'))}"`,
+                    `"${getFieldValue(r, 'ovd_days')}"`,
+                    `"${getFieldValue(r, 'max_ovd')}"`,
+                    `"${getFieldValue(r, 'tot_ovd')}"`,
+                    `"${formatEntityDisplay(getFieldValue(r, 'supplier'))}"`,
+                    `"${getFieldValue(r, 'brand_unit')}"`,
+                    `"${getFieldValue(r, 'product')}"`,
+                    `"${normalizeContractStatus(getFieldValue(r, 'contract_status'))}"`,
+                    `"${formatEntityDisplay(getFieldValue(r, 'group_bowheer'))}"`,
+                    `"${formatEntityDisplay(getFieldValue(r, 'group_owner'))}"`,
+                    `"${getFieldValue(r, 'segment')}"`,
+                    `"${getFieldValue(r, 'lokasi')}"`,
+                    `"${parseCurrencyNumber(getFieldValue(r, 'af_kontrak'))}"`,
+                    `"${parseCurrencyNumber(getFieldValue(r, 'outstanding'))}"`
+                ]);
+            });
+
+            const nl = String.fromCharCode(10);
+            const csvString = csvRows.map(e => e.join(',')).join(nl);
+            const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Portofolio_AR_Monitoring_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+        }
     </script>
 </body>
 </html>
