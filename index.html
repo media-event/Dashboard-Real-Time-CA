@@ -249,11 +249,11 @@
             </div>
         </section>
 
-        <!-- 4 INTERACTIVE CONTRACT STATUS CARDS -->
+        <!-- 4 INTERACTIVE CONTRACT STATUS CARDS (AC, CL, PT, RP) -->
         <section>
             <div class="flex items-center justify-between mb-2">
                 <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                    <i class="fa-solid fa-hand-pointer text-indigo-400 mr-1"></i> Klik Kartu Status (AC / CL / PT / RP) untuk Memfilter Ringkasan Portofolio &amp; Seluruh Grafik
+                    <i class="fa-solid fa-hand-pointer text-indigo-400 mr-1"></i> Filter Mode Status Global — Klik Kartu (AC / CL / PT / RP) untuk Memfilter Seluruh Dashboard
                 </p>
                 <span id="active-status-hint" class="hidden text-[11px] text-indigo-300 font-semibold">
                     Klik ulang kartu aktif untuk kembali ke ALL
@@ -435,19 +435,21 @@
             </div>
         </section>
 
-        <!-- CHARTS SECTION: 3 GRAFIK TOP 10 -->
+        <!-- CHARTS SECTION: 3 GRAFIK TOP 10 (FILTER STATUS: ALL, AC, CL, PT, RP) -->
         <section class="space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-800/60 border border-slate-700/70 rounded-xl px-4 py-2.5">
                 <p class="text-xs text-slate-300 font-medium">
                     <i class="fa-solid fa-ranking-star text-amber-400 mr-1.5"></i>
-                    Konsentrasi Top 10 Portofolio (Jumlah Kontrak) — Otomatis menampilkan data saat mencari akun lunas (<span class="text-blue-300 font-semibold">PT/CL</span>)
+                    Konsentrasi Top 10 Portofolio (Jumlah Kontrak) — Pilih Status (<span class="text-emerald-300 font-semibold">AC</span> / <span class="text-slate-300 font-semibold">CL</span> / <span class="text-blue-300 font-semibold">PT</span> / <span class="text-rose-300 font-semibold">RP</span>)
                 </p>
                 <div class="flex items-center gap-2">
                     <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Mode Status Grafik:</span>
                     <div class="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-700 text-[11px]">
-                        <button onclick="setTop10StatusMode('AUTO')" id="top10-btn-AUTO" class="px-2.5 py-0.5 rounded font-semibold bg-indigo-600 text-white">Auto / Ikuti Filter</button>
-                        <button onclick="setTop10StatusMode('ALL')" id="top10-btn-ALL" class="px-2.5 py-0.5 rounded font-semibold text-slate-400 hover:text-white">Semua (ALL)</button>
-                        <button onclick="setTop10StatusMode('AC')" id="top10-btn-AC" class="px-2.5 py-0.5 rounded font-semibold text-slate-400 hover:text-white">AC Saja</button>
+                        <button onclick="setTop10StatusMode('ALL')" id="top10-btn-ALL" class="px-2.5 py-0.5 rounded font-semibold bg-indigo-600 text-white">ALL</button>
+                        <button onclick="setTop10StatusMode('AC')" id="top10-btn-AC" class="px-2.5 py-0.5 rounded font-semibold text-slate-400 hover:text-white">AC</button>
+                        <button onclick="setTop10StatusMode('CL')" id="top10-btn-CL" class="px-2.5 py-0.5 rounded font-semibold text-slate-400 hover:text-white">CL</button>
+                        <button onclick="setTop10StatusMode('PT')" id="top10-btn-PT" class="px-2.5 py-0.5 rounded font-semibold text-slate-400 hover:text-white">PT</button>
+                        <button onclick="setTop10StatusMode('RP')" id="top10-btn-RP" class="px-2.5 py-0.5 rounded font-semibold text-slate-400 hover:text-white">RP</button>
                     </div>
                 </div>
             </div>
@@ -715,7 +717,7 @@
 
         let currentProvFilter = 'ALL';
         let customerViewMode = 'GOOD';
-        let top10StatusMode = 'AUTO';
+        let top10StatusMode = 'ALL';
 
         let chartCustomer = null;
         let chartGroupBowheer = null;
@@ -1421,11 +1423,23 @@
             }
         }
 
+        function updateTop10ButtonsUI(activeMode) {
+            ['ALL', 'AC', 'CL', 'PT', 'RP'].forEach(m => {
+                const btn = document.getElementById(`top10-btn-${m}`);
+                if (!btn) return;
+                btn.className = m === activeMode
+                    ? 'px-2.5 py-0.5 rounded font-semibold bg-indigo-600 text-white'
+                    : 'px-2.5 py-0.5 rounded font-semibold text-slate-400 hover:text-white';
+            });
+        }
+
         function setGlobalStatusFilter(statusCode) {
             const statusSelect = document.getElementById('filter-status');
             if (statusSelect) statusSelect.value = statusCode || '';
 
             const activeKey = statusCode || 'ALL';
+            top10StatusMode = activeKey;
+            updateTop10ButtonsUI(activeKey);
 
             ['ALL', 'AC', 'CL', 'PT', 'RP'].forEach(s => {
                 const btn = document.getElementById(`ar-btn-${s}`);
@@ -1471,13 +1485,7 @@
 
         function setTop10StatusMode(mode) {
             top10StatusMode = mode;
-            ['AUTO', 'ALL', 'AC'].forEach(m => {
-                const btn = document.getElementById(`top10-btn-${m}`);
-                if (!btn) return;
-                btn.className = m === mode
-                    ? 'px-2.5 py-0.5 rounded font-semibold bg-indigo-600 text-white'
-                    : 'px-2.5 py-0.5 rounded font-semibold text-slate-400 hover:text-white';
-            });
+            updateTop10ButtonsUI(mode);
             renderCharts();
         }
 
@@ -2432,40 +2440,14 @@
         }
 
         function renderCharts() {
-            const statusVal = document.getElementById('filter-status').value;
-            const searchVal = document.getElementById('search-input').value.trim();
-            const custVal = document.getElementById('filter-customer').value;
+            const statusTagLabel = top10StatusMode || 'ALL';
+            const targetArForTop10 = statusTagLabel === 'ALL'
+                ? filteredDataNoStatus
+                : filteredDataNoStatus.filter(r => normalizeContractStatus(getFieldValue(r, 'contract_status')) === statusTagLabel);
 
-            let targetArForTop10 = filteredData;
-            let targetCreditForTop10 = filteredCreditRecords;
-            let statusTagLabel = statusVal || 'ALL';
-
-            if (top10StatusMode === 'ALL') {
-                targetArForTop10 = filteredDataNoStatus;
-                targetCreditForTop10 = filteredCreditRecordsNoStatus;
-                statusTagLabel = 'ALL';
-            } else if (top10StatusMode === 'AC') {
-                targetArForTop10 = filteredDataNoStatus.filter(r => normalizeContractStatus(getFieldValue(r, 'contract_status')) === 'AC');
-                targetCreditForTop10 = filteredCreditRecordsNoStatus.filter(rec => rec.status === 'AC');
-                statusTagLabel = 'AC';
-            } else {
-                if (!statusVal) {
-                    const acOnlyAr = filteredDataNoStatus.filter(r => normalizeContractStatus(getFieldValue(r, 'contract_status')) === 'AC');
-                    if (acOnlyAr.length > 0 && !searchVal && !custVal) {
-                        targetArForTop10 = acOnlyAr;
-                        targetCreditForTop10 = filteredCreditRecordsNoStatus.filter(rec => rec.status === 'AC');
-                        statusTagLabel = 'AC';
-                    } else if ((searchVal || custVal) && acOnlyAr.length === 0) {
-                        targetArForTop10 = filteredDataNoStatus;
-                        targetCreditForTop10 = filteredCreditRecordsNoStatus;
-                        statusTagLabel = 'ALL (Lunas/Closed)';
-                    } else {
-                        targetArForTop10 = filteredDataNoStatus;
-                        targetCreditForTop10 = filteredCreditRecordsNoStatus;
-                        statusTagLabel = 'ALL';
-                    }
-                }
-            }
+            const targetCreditForTop10 = statusTagLabel === 'ALL'
+                ? filteredCreditRecordsNoStatus
+                : filteredCreditRecordsNoStatus.filter(rec => rec.status === statusTagLabel);
 
             document.getElementById('badge-chart-cust').innerText = `AR Info • ${statusTagLabel}`;
             document.getElementById('badge-chart-bowheer').innerText = `Kolom I • ${statusTagLabel}`;
@@ -2511,7 +2493,7 @@
             chartOwner = buildHorizontalChart('chart-top-owner', chartOwner, sortedGroupOwner, 'rgba(16, 185, 129, 0.85)', `Kontrak (${statusTagLabel})`);
 
             const segCounts = {};
-            targetCreditForTop10.forEach(rec => {
+            filteredCreditRecords.forEach(rec => {
                 const s = rec.segment;
                 if (s) segCounts[s] = (segCounts[s] || 0) + 1;
             });
