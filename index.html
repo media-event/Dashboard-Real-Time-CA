@@ -659,9 +659,9 @@
         const CANDIDATE_CREDIT_SHEETS = ['DATA CREDIT', 'DATA CREDIT ', 'Data Credit', 'DATA_CREDIT', 'Database Bowheer', 'BOWHEER'];
         const CANDIDATE_CREDIT_GIDS = ['0', '1', '2', '3', '4', '5'];
 
+        // KAMUS ALIAS NORMALISASI NAMA GROUP (HANYA UNTUK MENYAMAKAN VARIASI PENULISAN GROUP)
         const ENTITY_ALIAS_RULES = [
             { pattern: /\b(TSHINGSHAN|TSINGSHAN|TSINGHAN|QINGSHAN)\b/i, canonical: 'Tsingshan Group' },
-            { pattern: /\b(WIRAKARYA\s*SAKTI|PT\.?\s*WKS)\b/i, canonical: 'PT Wirakarya Sakti' },
             { pattern: /\b(SINAR\s*MAS|SINARMAS)\b/i, canonical: 'Sinarmas Group' },
             { pattern: /\b(BAKRI|BAKRIE)\b/i, canonical: 'Bakrie Group' },
             { pattern: /\b(SALIM\s*GROUP|SALIM)\b/i, canonical: 'Salim Group' },
@@ -672,7 +672,7 @@
             { pattern: /\b(BAYAN\s*GROUP|BAYAN\s*RESOURCES)\b/i, canonical: 'Bayan Group' },
             { pattern: /\b(HARITA\s*GROUP|HARITA\s*NICKEL)\b/i, canonical: 'Harita Group' },
             { pattern: /\b(BARITO\s*PACIFIC|BARITO\s*GROUP)\b/i, canonical: 'Barito Group' },
-            { pattern: /\b(PERTAMINA)\b/i, canonical: 'Pertamina Group' },
+            { pattern: /\b(PERTAMINA\s*GROUP|PERTAMINA)\b/i, canonical: 'Pertamina Group' },
             { pattern: /\b(PLN|PERUSAHAAN\s*LISTRIK\s*NEGARA)\b/i, canonical: 'PLN Group' },
             { pattern: /\b(FREEPORT)\b/i, canonical: 'Freeport Indonesia' },
             { pattern: /\b(VALE\s*INDONESIA|PT\.?\s*VALE)\b/i, canonical: 'PT Vale Indonesia' },
@@ -680,7 +680,7 @@
             { pattern: /\b(BUKIT\s*ASAM|PTBA)\b/i, canonical: 'PT Bukit Asam' }
         ];
 
-        let rawData = [], creditMasterRecords = [], creditMetaMap = {}, arLookupByKontrak = {};
+        let rawData = [], creditMasterRecords = [], creditMetaMap = {}, creditMetaByCust = {}, arLookupByKontrak = {};
         let filteredData = [], filteredDataNoStatus = [], filteredCreditRecords = [], filteredCreditRecordsNoStatus = [];
         let warningAccounts = [], modalDisplayAccounts = [];
         let nplAccounts = [], nplModalBaseAccounts = [], nplModalFilteredAccounts = [], nplModalCaFilter = null, nplModalStatusFilter = 'ALL';
@@ -780,6 +780,18 @@
             return resolveEntityCanonical(rawName);
         }
 
+        function isGroupStyleName(name) {
+            if (!name) return false;
+            return /\bGROUP\b/i.test(name) && !/^PT\.?\s/i.test(name.trim());
+        }
+
+        function pickBetterGroupValue(existingVal, candidateVal) {
+            if (!candidateVal) return existingVal || '';
+            if (!existingVal) return candidateVal;
+            if (!isGroupStyleName(existingVal) && isGroupStyleName(candidateVal)) return candidateVal;
+            return existingVal;
+        }
+
         function normalizeProvinsiName(rawProv) {
             if (!rawProv) return '';
             let cleaned = String(rawProv).trim().replace(/\s+/g, ' ');
@@ -806,9 +818,16 @@
             return cleaned.replace(/\w\S*/g, txt => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase());
         }
 
-        function lookupCreditMeta(noKontrakRaw) {
-            if (!noKontrakRaw) return null;
-            for (const key of buildKontrakKeyVariants(noKontrakRaw)) if (creditMetaMap[key]) return creditMetaMap[key];
+        function lookupCreditMeta(noKontrakRaw, customerRaw = '') {
+            if (noKontrakRaw) {
+                for (const key of buildKontrakKeyVariants(noKontrakRaw)) {
+                    if (creditMetaMap[key]) return creditMetaMap[key];
+                }
+            }
+            if (customerRaw) {
+                const cKey = normalizeEntityName(customerRaw);
+                if (cKey && creditMetaByCust[cKey]) return creditMetaByCust[cKey];
+            }
             return null;
         }
 
@@ -823,7 +842,9 @@
             const keys = Object.keys(row).filter(k => k !== '__cols');
             const nkKey = keys.find(k => /^NO_KONTRAK$|^NO KONTRAK$/i.test(k.trim())) || keys[2];
             const noKontrakRaw = nkKey && row[nkKey] ? String(row[nkKey]).trim() : '';
-            const metaMatch = lookupCreditMeta(noKontrakRaw);
+            const custKey = keys.find(k => /^NAMA_CUSTOMER$|^NAMA CUSTOMER$|^CUSTOMER$/i.test(k.trim())) || keys[4];
+            const customerRaw = custKey && row[custKey] ? String(row[custKey]).trim() : '';
+            const metaMatch = lookupCreditMeta(noKontrakRaw, customerRaw);
 
             if (fieldType === 'no_kontrak') return noKontrakRaw;
             if (fieldType === 'ca_name') {
@@ -832,8 +853,7 @@
                 return val && val !== '-' ? val : 'Unassigned';
             }
             if (fieldType === 'customer') {
-                const key = keys.find(k => /^NAMA_CUSTOMER$|^NAMA CUSTOMER$|^CUSTOMER$/i.test(k.trim())) || keys[4];
-                return key && row[key] ? String(row[key]).trim() : '';
+                return customerRaw;
             }
             if (fieldType === 'supplier') {
                 if (metaMatch && metaMatch.supplier) return metaMatch.supplier;
@@ -863,13 +883,13 @@
             }
             if (fieldType === 'group_bowheer') {
                 if (metaMatch && metaMatch.groupBowheer) return metaMatch.groupBowheer;
-                const key = keys.find(k => /Group Bowheer|GROUP_BOWHEER/i.test(k.trim()));
+                const key = keys.find(k => /^Group Bowheer$|^Group Bowhee$|^GROUP_BOWHEER$/i.test(k.trim()));
                 const val = key && row[key] ? String(row[key]).trim() : '';
                 return val && val !== '-' ? formatEntityDisplay(val) : '';
             }
             if (fieldType === 'group_owner') {
                 if (metaMatch && metaMatch.groupProjectOwner) return metaMatch.groupProjectOwner;
-                const key = keys.find(k => /Group Project Owner|GROUP_PROJECT_OWNER/i.test(k.trim()));
+                const key = keys.find(k => /^Group Project Owner$|^GROUP_PROJECT_OWNER$/i.test(k.trim()));
                 const val = key && row[key] ? String(row[key]).trim() : '';
                 return val && val !== '-' ? formatEntityDisplay(val) : '';
             }
@@ -934,7 +954,7 @@
         function isValidCreditMatrix(matrix) {
             if (!matrix || matrix.length < 2) return false;
             const topSample = matrix.slice(0, 8).map(r => r.join('|')).join(' ').toUpperCase();
-            return (topSample.includes('OWNER') || topSample.includes('BOWHEER') || topSample.includes('SEGMENT')) &&
+            return (topSample.includes('OWNER') || topSample.includes('BOWHEE') || topSample.includes('SEGMENT')) &&
                    (topSample.includes('KONTRAK') || topSample.includes('AGREE') || matrix.length > 30);
         }
 
@@ -1038,42 +1058,46 @@
                 ]);
 
                 creditMetaMap = {};
+                creditMetaByCust = {};
                 creditMasterRecords = [];
 
                 if (creditMatrix && creditMatrix.length > 1) {
                     let hIdx = 0;
                     for (let r = 0; r < Math.min(15, creditMatrix.length); r++) {
                         const lineStr = creditMatrix[r].map(c => String(c || '').toUpperCase().trim()).join('|');
-                        if ((lineStr.includes('BOWHEER') || lineStr.includes('OWNER') || lineStr.includes('SEGMENT')) &&
+                        if ((lineStr.includes('BOWHEE') || lineStr.includes('OWNER') || lineStr.includes('SEGMENT')) &&
                             (lineStr.includes('KONTRAK') || lineStr.includes('AGREE') || creditMatrix[r].length >= 10)) {
                             hIdx = r; break;
                         }
                     }
 
-                    const headers = creditMatrix[hIdx].map(h => String(h || '').toUpperCase().trim());
+                    const headers = creditMatrix[hIdx].map(h => String(h || '').toUpperCase().replace(/\s+/g, ' ').trim());
+
+                    // PENCOCOKAN HEADER PRESISI SESUAI STRUKTUR SHEET DATA CREDIT (KOLOM H, I, J, K, Z, AD)
                     let idxNk = headers.findIndex(h => /^NO_KONTRAK$|^NO KONTRAK$|^NO\.?\s*KONTRAK$|NOMOR KONTRAK|CONTRACT|AGREE/i.test(h));
-                    let idxBow = headers.findIndex(h => h.includes('BOWHEER'));
-                    let idxOwn = headers.findIndex(h => h.includes('PROJECT OWNER') || h.includes('GROUP OWNER') || h === 'OWNER');
+                    let idxCust = headers.findIndex(h => /^NAMA_CUSTOMER$|^NAMA CUSTOMER$|^CUSTOMER$/i.test(h));
+                    let idxCa = headers.findIndex(h => /^USER_CA$|^CREDIT_ANALYST$|^NAMA_CA$|^CA$/i.test(h));
+                    let idxBow = headers.findIndex(h => /^GROUP BOWHEE$|^GROUP BOWHEER$|^GROUP_BOWHEER$/i.test(h));
+                    let idxOwn = headers.findIndex(h => /^GROUP PROJECT OWNER$|^GROUP_PROJECT_OWNER$/i.test(h));
                     let idxSeg = headers.findIndex(h => h.includes('SEGMENT') || h.includes('INDUSTRI') || h.includes('SEKTOR'));
                     let idxProv = headers.findIndex(h => h.includes('PROVINSI') && !h.includes('KOTA'));
                     let idxAf = headers.findIndex(h => h.includes('AF_KONTRAK') || h.includes('AF KONTRAK') || h === 'AF' || h.includes('NILAI AF') || h.includes('POKOK'));
                     let idxStatus = headers.findIndex(h => h.includes('CONTRACT_STATUS') || h.includes('CONTRACT STATUS') || h === 'STATUS' || h.includes('STATUS_AGREE'));
-                    let idxCust = headers.findIndex(h => h.includes('NAMA_CUSTOMER') || h.includes('NAMA CUSTOMER') || h === 'CUSTOMER');
-                    let idxCa = headers.findIndex(h => h.includes('USER_CA') || h.includes('CREDIT_ANALYST') || h.includes('NAMA_CA') || h === 'CA');
 
-                    const idxBrandZ = 25;   // Kolom Z (Brand / Product: ABF / FAC)
-                    const idxSuppAD = 29;   // Kolom AD (Supplier Name)
+                    // FALLBACK INDEKS KOLOM AKTUAL DI DATA CREDIT (0-based):
+                    // D=3 (NAMA_CUSTOMER), F=5 (USER_CA), G=6 (Product), H=7 (Direct Bowheer), I=8 (Group Bowhee), J=9 (Project Owner), K=10 (Group Project Owner), Z=25 (Brand), AD=29 (Supplier)
+                    if (idxCust === -1) idxCust = 3;
+                    if (idxCa === -1) idxCa = 5;
+                    if (idxBow === -1) idxBow = 8;   // Kolom I: Group Bowhee
+                    if (idxOwn === -1) idxOwn = 10;  // Kolom K: Group Project Owner
 
-                    if (idxNk === -1) idxNk = 3;
-                    if (idxBow === -1) idxBow = 49;
-                    if (idxOwn === -1) idxOwn = 50;
-                    if (idxProv === -1) idxProv = 17;
-                    if (idxSeg === -1) idxSeg = 48;
+                    const idxBrandZ = 25;   // Kolom Z (ABF / FAC)
+                    const idxSuppAD = 29;   // Kolom AD (Supplier)
 
                     for (let r = hIdx + 1; r < creditMatrix.length; r++) {
                         const row = creditMatrix[r];
                         if (!row || row.length === 0) continue;
-                        const nkRaw = row[idxNk] ? String(row[idxNk]).trim() : '';
+                        const nkRaw = (idxNk >= 0 && row[idxNk]) ? String(row[idxNk]).trim() : '';
                         const bowheer = (idxBow >= 0 && row[idxBow] && String(row[idxBow]).trim() !== '-') ? formatEntityDisplay(row[idxBow]) : '';
                         const owner = (idxOwn >= 0 && row[idxOwn] && String(row[idxOwn]).trim() !== '-') ? formatEntityDisplay(row[idxOwn]) : '';
                         const seg = (idxSeg >= 0 && row[idxSeg] && String(row[idxSeg]).trim() !== '-') ? normalizeSegmentName(row[idxSeg]) : '';
@@ -1086,7 +1110,7 @@
                         const brandZRaw = (row.length > idxBrandZ && row[idxBrandZ]) ? String(row[idxBrandZ]).trim().toUpperCase() : '';
                         const suppADRaw = (row.length > idxSuppAD && row[idxSuppAD] && String(row[idxSuppAD]).trim() !== '-') ? String(row[idxSuppAD]).trim() : '';
 
-                        if (!nkRaw && !bowheer && !owner && !seg && !prov) continue;
+                        if (!nkRaw && !bowheer && !owner && !seg && !prov && !custVal) continue;
 
                         const rec = {
                             noKontrak: nkRaw,
@@ -1116,12 +1140,35 @@
                                         supplier: suppADRaw
                                     };
                                 } else {
-                                    if (!creditMetaMap[vKey].groupBowheer && bowheer) creditMetaMap[vKey].groupBowheer = bowheer;
-                                    if (!creditMetaMap[vKey].groupProjectOwner && owner) creditMetaMap[vKey].groupProjectOwner = owner;
+                                    creditMetaMap[vKey].groupBowheer = pickBetterGroupValue(creditMetaMap[vKey].groupBowheer, bowheer);
+                                    creditMetaMap[vKey].groupProjectOwner = pickBetterGroupValue(creditMetaMap[vKey].groupProjectOwner, owner);
                                     if (!creditMetaMap[vKey].segment && seg) creditMetaMap[vKey].segment = seg;
                                     if (!creditMetaMap[vKey].lokasi && prov) creditMetaMap[vKey].lokasi = prov;
                                     if (!creditMetaMap[vKey].brand && brandZRaw) creditMetaMap[vKey].brand = brandZRaw;
                                     if (!creditMetaMap[vKey].supplier && suppADRaw) creditMetaMap[vKey].supplier = suppADRaw;
+                                }
+                            }
+                        }
+
+                        if (custVal) {
+                            const cKey = normalizeEntityName(custVal);
+                            if (cKey) {
+                                if (!creditMetaByCust[cKey]) {
+                                    creditMetaByCust[cKey] = {
+                                        groupBowheer: bowheer,
+                                        groupProjectOwner: owner,
+                                        segment: seg,
+                                        lokasi: prov,
+                                        brand: brandZRaw,
+                                        supplier: suppADRaw
+                                    };
+                                } else {
+                                    creditMetaByCust[cKey].groupBowheer = pickBetterGroupValue(creditMetaByCust[cKey].groupBowheer, bowheer);
+                                    creditMetaByCust[cKey].groupProjectOwner = pickBetterGroupValue(creditMetaByCust[cKey].groupProjectOwner, owner);
+                                    if (!creditMetaByCust[cKey].segment && seg) creditMetaByCust[cKey].segment = seg;
+                                    if (!creditMetaByCust[cKey].lokasi && prov) creditMetaByCust[cKey].lokasi = prov;
+                                    if (!creditMetaByCust[cKey].brand && brandZRaw) creditMetaByCust[cKey].brand = brandZRaw;
+                                    if (!creditMetaByCust[cKey].supplier && suppADRaw) creditMetaByCust[cKey].supplier = suppADRaw;
                                 }
                             }
                         }
@@ -1664,7 +1711,6 @@
             const allEntries = Object.values(custStats);
 
             if (customerViewMode === 'GOOD') {
-                // Lolos Max OVD < 7 & Tot OVD < 7 -> Urut berdasarkan Nominal Portofolio (Total AF OS / AF Kontrak terbesar)
                 const goodList = allEntries
                     .filter(d => d.highestMaxOvd < 7 && d.sumTotOvd < 7)
                     .sort((a, b) => {
@@ -1689,7 +1735,6 @@
                     </div>`;
                 }).join('') : '<p class="text-slate-500 italic">Tidak ada customer yang memenuhi kriteria Max OVD &lt; 7 &amp; Tot OVD &lt; 7</p>';
             } else {
-                // Worst Cust: AR > 7 hari -> Urut berdasarkan Hari AR Terburuk (worstOvdDays tertinggi)
                 const worstList = allEntries
                     .filter(d => d.countAr7 > 0)
                     .sort((a, b) => (b.worstOvdDays - a.worstOvdDays) || (b.highestMaxOvd - a.highestMaxOvd) || (b.ar7Os - a.ar7Os))
@@ -1715,7 +1760,8 @@
 
             filteredData.forEach(r => {
                 const nk = getFieldValue(r, 'no_kontrak');
-                const meta = lookupCreditMeta(nk);
+                const cust = getFieldValue(r, 'customer');
+                const meta = lookupCreditMeta(nk, cust);
                 const brandZ = meta && meta.brand ? meta.brand.toUpperCase() : (getFieldValue(r, 'product') || '').toUpperCase();
                 if (brandZ !== 'ABF') return;
 
@@ -1760,7 +1806,6 @@
             const allSupps = Object.values(suppStats);
 
             if (supplierViewMode === 'GOOD') {
-                // Lolos Max OVD < 7 & Tot OVD < 7 -> Urut berdasarkan Nominal Portofolio (Total AF OS / AF Kontrak terbesar)
                 const goodSupps = allSupps
                     .filter(d => d.highestMaxOvd < 7 && d.sumTotOvd < 7)
                     .sort((a, b) => {
@@ -1785,7 +1830,6 @@
                     </div>`;
                 }).join('') : '<p class="text-slate-500 italic">Tidak ada supplier ABF yang memenuhi kriteria Max OVD &lt; 7 &amp; Tot OVD &lt; 7</p>';
             } else {
-                // Worst Supp: AR > 7 hari -> Urut berdasarkan Hari AR Terburuk (worstOvdDays tertinggi)
                 const worstSupps = allSupps
                     .filter(d => d.countAr7 > 0)
                     .sort((a, b) => (b.worstOvdDays - a.worstOvdDays) || (b.highestMaxOvd - a.highestMaxOvd) || (b.ar7Os - a.ar7Os))
@@ -2107,26 +2151,29 @@
             chartCustomer = buildHorizontalBarChart(chartCustomer, 'chart-top-customer', top5Cust, '#f59e0b');
             renderTop5DetailList('top5-customer-details', top5Cust, totalCustAf, totalCustOs, totalCustKr, 'text-amber-400');
 
-            const dcScope = filteredCreditRecordsNoStatus.filter(rec => top5StatusMode === 'ALL' || rec.status === top5StatusMode);
+            // GUNAKAN arScope YANG SUDAH DI-JOIN DENGAN KOLOM I (GROUP BOWHEE) & KOLOM K (GROUP PROJECT OWNER) DARI DATA CREDIT
             let totalBowAf = 0, totalBowOs = 0, totalBowKr = 0;
             let totalOwnAf = 0, totalOwnOs = 0, totalOwnKr = 0;
             const bowMap = {}, ownMap = {};
 
-            dcScope.forEach(rec => {
-                const af = rec.afKontrak || 0;
-                const os = rec.outstanding || 0;
-                if (rec.groupBowheer) {
-                    const bKey = normalizeEntityName(rec.groupBowheer);
+            arScope.forEach(r => {
+                const af = parseCurrencyNumber(getFieldValue(r, 'af_kontrak'));
+                const os = parseCurrencyNumber(getFieldValue(r, 'outstanding'));
+                const bowLabel = getFieldValue(r, 'group_bowheer');
+                const ownLabel = getFieldValue(r, 'group_owner');
+
+                if (bowLabel) {
+                    const bKey = normalizeEntityName(bowLabel);
                     totalBowAf += af; totalBowOs += os; totalBowKr++;
-                    if (!bowMap[bKey]) bowMap[bKey] = { label: rec.groupBowheer, count: 0, af: 0, os: 0 };
+                    if (!bowMap[bKey]) bowMap[bKey] = { label: bowLabel, count: 0, af: 0, os: 0 };
                     bowMap[bKey].count++;
                     bowMap[bKey].af += af;
                     bowMap[bKey].os += os;
                 }
-                if (rec.groupProjectOwner) {
-                    const oKey = normalizeEntityName(rec.groupProjectOwner);
+                if (ownLabel) {
+                    const oKey = normalizeEntityName(ownLabel);
                     totalOwnAf += af; totalOwnOs += os; totalOwnKr++;
-                    if (!ownMap[oKey]) ownMap[oKey] = { label: rec.groupProjectOwner, count: 0, af: 0, os: 0 };
+                    if (!ownMap[oKey]) ownMap[oKey] = { label: ownLabel, count: 0, af: 0, os: 0 };
                     ownMap[oKey].count++;
                     ownMap[oKey].af += af;
                     ownMap[oKey].os += os;
@@ -2143,14 +2190,15 @@
         }
 
         function updateProvinceChart() {
-            const scope = filteredCreditRecordsNoStatus.filter(rec => currentProvFilter === 'ALL' || rec.status === currentProvFilter);
+            const scope = filteredDataNoStatus.filter(r => currentProvFilter === 'ALL' || normalizeContractStatus(getFieldValue(r, 'contract_status')) === currentProvFilter);
             const provMap = {};
-            scope.forEach(rec => {
-                if (!rec.lokasi) return;
-                if (!provMap[rec.lokasi]) provMap[rec.lokasi] = { count: 0, af: 0, os: 0 };
-                provMap[rec.lokasi].count++;
-                provMap[rec.lokasi].af += (rec.afKontrak || 0);
-                provMap[rec.lokasi].os += (rec.outstanding || 0);
+            scope.forEach(r => {
+                const lok = getFieldValue(r, 'lokasi');
+                if (!lok) return;
+                if (!provMap[lok]) provMap[lok] = { count: 0, af: 0, os: 0 };
+                provMap[lok].count++;
+                provMap[lok].af += parseCurrencyNumber(getFieldValue(r, 'af_kontrak'));
+                provMap[lok].os += parseCurrencyNumber(getFieldValue(r, 'outstanding'));
             });
 
             const sorted = Object.entries(provMap).sort((a, b) => b[1].af - a[1].af).slice(0, 10);
@@ -2192,9 +2240,9 @@
         function updateSegmentChart() {
             const segMap = {};
             let totalAf = 0;
-            filteredCreditRecords.forEach(rec => {
-                const seg = rec.segment || 'Others';
-                const af = rec.afKontrak || 0;
+            filteredData.forEach(r => {
+                const seg = getFieldValue(r, 'segment') || 'Others';
+                const af = parseCurrencyNumber(getFieldValue(r, 'af_kontrak'));
                 totalAf += af;
                 if (!segMap[seg]) segMap[seg] = { count: 0, af: 0 };
                 segMap[seg].count++;
