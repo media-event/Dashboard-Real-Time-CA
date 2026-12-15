@@ -127,7 +127,7 @@
                 <div>
                     <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Pencarian Cepat</label>
                     <div class="flex gap-1.5">
-                        <input id="search-input" type="text" oninput="applyFilters()" placeholder="Customer, Kontrak, Bowheer..." class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+                        <input id="search-input" type="text" oninput="applyFilters()" placeholder="Customer, Kontrak, Kota..." class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
                         <button onclick="resetFilters()" title="Reset ke Default (AC & Semua CA)" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl text-xs transition shrink-0">
                             <i class="fa-solid fa-rotate-left"></i>
                         </button>
@@ -497,29 +497,49 @@
             </div>
         </section>
 
-        <!-- SEBARAN PROVINSI & DISTRIBUSI SEGMENT -->
+        <!-- SEBARAN PROVINSI (TOP 5), SEBARAN LOKASI / KOTA (TOP 5) & DISTRIBUSI SEGMENT -->
         <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="lg:col-span-2 bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col">
+            <!-- KARTU 1: SEBARAN PROVINSI / WILAYAH (TOP 5) -->
+            <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <h2 class="text-base font-semibold text-white flex items-center gap-2"><i class="fa-solid fa-map-location-dot text-cyan-400"></i> Sebaran Provinsi / Wilayah (Top 10)</h2>
+                        <h2 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2"><i class="fa-solid fa-map-location-dot text-cyan-400"></i> Sebaran Provinsi / Wilayah (Top 5)</h2>
                         <span class="text-[10px] px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 font-medium">Data Credit</span>
                     </div>
-                    <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-700 text-xs">
-                        <button onclick="setProvStatusFilter('ALL')" id="prov-btn-ALL" class="px-2.5 py-0.5 rounded font-medium text-slate-400 hover:text-white">ALL</button>
-                        <button onclick="setProvStatusFilter('AC')" id="prov-btn-AC" class="px-2.5 py-0.5 rounded font-medium bg-indigo-600 text-white">AC</button>
-                        <button onclick="setProvStatusFilter('CL')" id="prov-btn-CL" class="px-2.5 py-0.5 rounded font-medium text-slate-400 hover:text-white">CL</button>
-                        <button onclick="setProvStatusFilter('PT')" id="prov-btn-PT" class="px-2.5 py-0.5 rounded font-medium text-slate-400 hover:text-white">PT</button>
-                        <button onclick="setProvStatusFilter('RP')" id="prov-btn-RP" class="px-2.5 py-0.5 rounded font-medium text-slate-400 hover:text-white">RP</button>
+                    <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-700 text-[11px] self-start sm:self-center">
+                        <button onclick="setProvStatusFilter('ALL')" id="prov-btn-ALL" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">ALL</button>
+                        <button onclick="setProvStatusFilter('AC')" id="prov-btn-AC" class="px-2 py-0.5 rounded font-medium bg-indigo-600 text-white">AC</button>
+                        <button onclick="setProvStatusFilter('CL')" id="prov-btn-CL" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">CL</button>
+                        <button onclick="setProvStatusFilter('PT')" id="prov-btn-PT" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">PT</button>
+                        <button onclick="setProvStatusFilter('RP')" id="prov-btn-RP" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">RP</button>
                     </div>
                 </div>
-                <div class="relative flex-grow min-h-[320px]"><canvas id="chart-sebaran-wilayah"></canvas></div>
+                <div class="relative flex-grow min-h-[290px]"><canvas id="chart-sebaran-wilayah"></canvas></div>
             </div>
 
+            <!-- KARTU 2: SEBARAN LOKASI / KOTA (TOP 5 - KOLOM L DATA CREDIT) -->
+            <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2"><i class="fa-solid fa-city text-teal-400"></i> Sebaran Lokasi / Kota (Top 5)</h2>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-teal-950/60 border border-teal-500/30 text-teal-300 font-medium">Data Credit</span>
+                    </div>
+                    <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-700 text-[11px] self-start sm:self-center">
+                        <button onclick="setKotaStatusFilter('ALL')" id="kota-btn-ALL" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">ALL</button>
+                        <button onclick="setKotaStatusFilter('AC')" id="kota-btn-AC" class="px-2 py-0.5 rounded font-medium bg-indigo-600 text-white">AC</button>
+                        <button onclick="setKotaStatusFilter('CL')" id="kota-btn-CL" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">CL</button>
+                        <button onclick="setKotaStatusFilter('PT')" id="kota-btn-PT" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">PT</button>
+                        <button onclick="setKotaStatusFilter('RP')" id="kota-btn-RP" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">RP</button>
+                    </div>
+                </div>
+                <div class="relative flex-grow min-h-[290px]"><canvas id="chart-sebaran-lokasi"></canvas></div>
+            </div>
+
+            <!-- KARTU 3: DISTRIBUSI SEGMENT INDUSTRY -->
             <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-4">
-                        <h2 class="text-base font-semibold text-white flex items-center gap-2"><i class="fa-solid fa-chart-pie text-fuchsia-400"></i> Distribusi Segment Industry</h2>
+                        <h2 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2"><i class="fa-solid fa-chart-pie text-fuchsia-400"></i> Distribusi Segment Industry</h2>
                         <span class="text-[10px] px-2 py-0.5 rounded bg-fuchsia-950/60 border border-fuchsia-500/30 text-fuchsia-300 font-medium shrink-0">Data Credit</span>
                     </div>
                     <div class="relative h-[200px] flex items-center justify-center"><canvas id="chart-segment"></canvas></div>
@@ -554,6 +574,7 @@
                             <th class="px-3 py-3">GROUP BOWHEER</th>
                             <th class="px-3 py-3">GROUP PROJECT OWNER</th>
                             <th class="px-3 py-3">SEGMENT</th>
+                            <th class="px-3 py-3">LOKASI / KOTA</th>
                             <th class="px-3 py-3">PROVINSI</th>
                         </tr>
                     </thead>
@@ -685,9 +706,9 @@
         let warningAccounts = [], modalDisplayAccounts = [];
         let nplAccounts = [], nplModalBaseAccounts = [], nplModalFilteredAccounts = [], nplModalCaFilter = null, nplModalStatusFilter = 'ALL';
 
-        let currentProvFilter = 'AC', customerViewMode = 'GOOD', supplierViewMode = 'GOOD';
+        let currentProvFilter = 'AC', currentKotaFilter = 'AC', customerViewMode = 'GOOD', supplierViewMode = 'GOOD';
         let top5StatusMode = 'AC', top5SortMode = 'OS';
-        let chartCustomer = null, chartGroupBowheer = null, chartOwner = null, chartWilayah = null, chartSegment = null;
+        let chartCustomer = null, chartGroupBowheer = null, chartOwner = null, chartWilayah = null, chartLokasi = null, chartSegment = null;
 
         document.addEventListener('DOMContentLoaded', () => {
             const statusSelect = document.getElementById('filter-status');
@@ -804,6 +825,15 @@
             return cleaned.toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
         }
 
+        function normalizeKotaName(rawKota) {
+            if (!rawKota) return '';
+            let cleaned = String(rawKota).trim().replace(/\s+/g, ' ');
+            if (!cleaned || cleaned === '-' || cleaned === '0' || cleaned.toLowerCase() === 'null') return '';
+            const upper = cleaned.toUpperCase();
+            if (upper === 'DKI JAKARTA' || upper === 'JAKARTA') return 'Jakarta';
+            return cleaned.toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
+        }
+
         function normalizeSegmentName(rawSegment) {
             if (!rawSegment) return '';
             let cleaned = String(rawSegment).trim().replace(/\s+/g, ' ');
@@ -892,6 +922,11 @@
                 const key = keys.find(k => /^Group Project Owner$|^GROUP_PROJECT_OWNER$/i.test(k.trim()));
                 const val = key && row[key] ? String(row[key]).trim() : '';
                 return val && val !== '-' ? formatEntityDisplay(val) : '';
+            }
+            if (fieldType === 'lokasi_kota') {
+                if (metaMatch && metaMatch.kota) return metaMatch.kota;
+                const key = keys.find(k => /Kota|Kabupaten|Lokasi Project \(Kota\)/i.test(k.trim()));
+                return key && row[key] ? normalizeKotaName(row[key]) : '';
             }
             if (fieldType === 'lokasi') {
                 if (metaMatch && metaMatch.lokasi) return metaMatch.lokasi;
@@ -1073,23 +1108,26 @@
 
                     const headers = creditMatrix[hIdx].map(h => String(h || '').toUpperCase().replace(/\s+/g, ' ').trim());
 
-                    // PENCOCOKAN HEADER PRESISI SESUAI STRUKTUR SHEET DATA CREDIT (KOLOM H, I, J, K, Z, AD)
+                    // PENCOCOKAN HEADER PRESISI SESUAI STRUKTUR SHEET DATA CREDIT (TERMASUK KOLOM L = LOKASI PROJECT KOTA)
                     let idxNk = headers.findIndex(h => /^NO_KONTRAK$|^NO KONTRAK$|^NO\.?\s*KONTRAK$|NOMOR KONTRAK|CONTRACT|AGREE/i.test(h));
                     let idxCust = headers.findIndex(h => /^NAMA_CUSTOMER$|^NAMA CUSTOMER$|^CUSTOMER$/i.test(h));
                     let idxCa = headers.findIndex(h => /^USER_CA$|^CREDIT_ANALYST$|^NAMA_CA$|^CA$/i.test(h));
                     let idxBow = headers.findIndex(h => /^GROUP BOWHEE$|^GROUP BOWHEER$|^GROUP_BOWHEER$/i.test(h));
                     let idxOwn = headers.findIndex(h => /^GROUP PROJECT OWNER$|^GROUP_PROJECT_OWNER$/i.test(h));
-                    let idxSeg = headers.findIndex(h => h.includes('SEGMENT') || h.includes('INDUSTRI') || h.includes('SEKTOR'));
+                    let idxKota = headers.findIndex(h => h.includes('KOTA') || h.includes('KABUPATEN') || h === 'LOKASI PROJECT');
                     let idxProv = headers.findIndex(h => h.includes('PROVINSI') && !h.includes('KOTA'));
+                    let idxSeg = headers.findIndex(h => h.includes('SEGMENT') || h.includes('INDUSTRI') || h.includes('SEKTOR'));
                     let idxAf = headers.findIndex(h => h.includes('AF_KONTRAK') || h.includes('AF KONTRAK') || h === 'AF' || h.includes('NILAI AF') || h.includes('POKOK'));
                     let idxStatus = headers.findIndex(h => h.includes('CONTRACT_STATUS') || h.includes('CONTRACT STATUS') || h === 'STATUS' || h.includes('STATUS_AGREE'));
 
                     // FALLBACK INDEKS KOLOM AKTUAL DI DATA CREDIT (0-based):
-                    // D=3 (NAMA_CUSTOMER), F=5 (USER_CA), G=6 (Product), H=7 (Direct Bowheer), I=8 (Group Bowhee), J=9 (Project Owner), K=10 (Group Project Owner), Z=25 (Brand), AD=29 (Supplier)
+                    // D=3 (NAMA_CUSTOMER), F=5 (USER_CA), I=8 (Group Bowhee), K=10 (Group Project Owner), L=11 (Lokasi Project Kota), M=12 (Lokasi Project Province), Z=25 (Brand), AD=29 (Supplier)
                     if (idxCust === -1) idxCust = 3;
                     if (idxCa === -1) idxCa = 5;
-                    if (idxBow === -1) idxBow = 8;   // Kolom I: Group Bowhee
-                    if (idxOwn === -1) idxOwn = 10;  // Kolom K: Group Project Owner
+                    if (idxBow === -1) idxBow = 8;    // Kolom I: Group Bowhee
+                    if (idxOwn === -1) idxOwn = 10;   // Kolom K: Group Project Owner
+                    if (idxKota === -1) idxKota = 11; // Kolom L: Lokasi Project (Kota)
+                    if (idxProv === -1) idxProv = 12; // Kolom M: Lokasi Project (Province)
 
                     const idxBrandZ = 25;   // Kolom Z (ABF / FAC)
                     const idxSuppAD = 29;   // Kolom AD (Supplier)
@@ -1100,8 +1138,9 @@
                         const nkRaw = (idxNk >= 0 && row[idxNk]) ? String(row[idxNk]).trim() : '';
                         const bowheer = (idxBow >= 0 && row[idxBow] && String(row[idxBow]).trim() !== '-') ? formatEntityDisplay(row[idxBow]) : '';
                         const owner = (idxOwn >= 0 && row[idxOwn] && String(row[idxOwn]).trim() !== '-') ? formatEntityDisplay(row[idxOwn]) : '';
-                        const seg = (idxSeg >= 0 && row[idxSeg] && String(row[idxSeg]).trim() !== '-') ? normalizeSegmentName(row[idxSeg]) : '';
+                        const kota = (idxKota >= 0 && row[idxKota] && String(row[idxKota]).trim() !== '-') ? normalizeKotaName(row[idxKota]) : '';
                         const prov = (idxProv >= 0 && row[idxProv] && String(row[idxProv]).trim() !== '-') ? normalizeProvinsiName(row[idxProv]) : '';
+                        const seg = (idxSeg >= 0 && row[idxSeg] && String(row[idxSeg]).trim() !== '-') ? normalizeSegmentName(row[idxSeg]) : '';
                         const afVal = (idxAf >= 0 && row[idxAf]) ? parseCurrencyNumber(row[idxAf]) : 0;
                         const statusVal = (idxStatus >= 0 && row[idxStatus]) ? normalizeContractStatus(row[idxStatus]) : '';
                         const custVal = (idxCust >= 0 && row[idxCust]) ? String(row[idxCust]).trim() : '';
@@ -1110,13 +1149,14 @@
                         const brandZRaw = (row.length > idxBrandZ && row[idxBrandZ]) ? String(row[idxBrandZ]).trim().toUpperCase() : '';
                         const suppADRaw = (row.length > idxSuppAD && row[idxSuppAD] && String(row[idxSuppAD]).trim() !== '-') ? String(row[idxSuppAD]).trim() : '';
 
-                        if (!nkRaw && !bowheer && !owner && !seg && !prov && !custVal) continue;
+                        if (!nkRaw && !bowheer && !owner && !seg && !prov && !kota && !custVal) continue;
 
                         const rec = {
                             noKontrak: nkRaw,
                             groupBowheer: bowheer,
                             groupProjectOwner: owner,
                             segment: seg,
+                            kota: kota,
                             lokasi: prov,
                             afKontrak: afVal,
                             status: statusVal,
@@ -1135,6 +1175,7 @@
                                         groupBowheer: bowheer,
                                         groupProjectOwner: owner,
                                         segment: seg,
+                                        kota: kota,
                                         lokasi: prov,
                                         brand: brandZRaw,
                                         supplier: suppADRaw
@@ -1143,6 +1184,7 @@
                                     creditMetaMap[vKey].groupBowheer = pickBetterGroupValue(creditMetaMap[vKey].groupBowheer, bowheer);
                                     creditMetaMap[vKey].groupProjectOwner = pickBetterGroupValue(creditMetaMap[vKey].groupProjectOwner, owner);
                                     if (!creditMetaMap[vKey].segment && seg) creditMetaMap[vKey].segment = seg;
+                                    if (!creditMetaMap[vKey].kota && kota) creditMetaMap[vKey].kota = kota;
                                     if (!creditMetaMap[vKey].lokasi && prov) creditMetaMap[vKey].lokasi = prov;
                                     if (!creditMetaMap[vKey].brand && brandZRaw) creditMetaMap[vKey].brand = brandZRaw;
                                     if (!creditMetaMap[vKey].supplier && suppADRaw) creditMetaMap[vKey].supplier = suppADRaw;
@@ -1158,6 +1200,7 @@
                                         groupBowheer: bowheer,
                                         groupProjectOwner: owner,
                                         segment: seg,
+                                        kota: kota,
                                         lokasi: prov,
                                         brand: brandZRaw,
                                         supplier: suppADRaw
@@ -1166,6 +1209,7 @@
                                     creditMetaByCust[cKey].groupBowheer = pickBetterGroupValue(creditMetaByCust[cKey].groupBowheer, bowheer);
                                     creditMetaByCust[cKey].groupProjectOwner = pickBetterGroupValue(creditMetaByCust[cKey].groupProjectOwner, owner);
                                     if (!creditMetaByCust[cKey].segment && seg) creditMetaByCust[cKey].segment = seg;
+                                    if (!creditMetaByCust[cKey].kota && kota) creditMetaByCust[cKey].kota = kota;
                                     if (!creditMetaByCust[cKey].lokasi && prov) creditMetaByCust[cKey].lokasi = prov;
                                     if (!creditMetaByCust[cKey].brand && brandZRaw) creditMetaByCust[cKey].brand = brandZRaw;
                                     if (!creditMetaByCust[cKey].supplier && suppADRaw) creditMetaByCust[cKey].supplier = suppADRaw;
@@ -1194,6 +1238,7 @@
                         customer: getFieldValue(row, 'customer'),
                         caName: getFieldValue(row, 'ca_name'),
                         segment: getFieldValue(row, 'segment'),
+                        kota: getFieldValue(row, 'lokasi_kota'),
                         lokasi: getFieldValue(row, 'lokasi'),
                         brand: getFieldValue(row, 'product')
                     };
@@ -1209,6 +1254,7 @@
                         if (!rec.customer) rec.customer = arMatch.customer;
                         if (!rec.caName) rec.caName = arMatch.caName;
                         if (!rec.segment) rec.segment = arMatch.segment;
+                        if (!rec.kota) rec.kota = arMatch.kota;
                         if (!rec.lokasi) rec.lokasi = arMatch.lokasi;
                         if (!rec.brand && arMatch.brand) rec.brand = arMatch.brand;
                     }
@@ -1222,6 +1268,7 @@
                 const statusSelect = document.getElementById('filter-status');
                 if (statusSelect) statusSelect.value = 'AC';
                 currentProvFilter = 'AC';
+                currentKotaFilter = 'AC';
                 top5StatusMode = 'AC';
                 applyFilters();
                 updateSyncUI('success', `AR Info: ${rawData.length} Kr | Data Credit: ${creditMasterRecords.length} Kr`);
@@ -1321,6 +1368,7 @@
             const statusSelect = document.getElementById('filter-status');
             if (statusSelect) statusSelect.value = normalized;
             currentProvFilter = normalized === '' ? 'ALL' : normalized;
+            currentKotaFilter = normalized === '' ? 'ALL' : normalized;
             top5StatusMode = normalized === '' ? 'ALL' : normalized;
             applyFilters();
         }
@@ -1396,7 +1444,12 @@
 
             ['ALL', 'AC', 'CL', 'PT', 'RP'].forEach(st => {
                 const btn = document.getElementById(`prov-btn-${st}`);
-                if (btn) btn.className = st === currentProvFilter ? 'px-2.5 py-0.5 rounded font-medium bg-indigo-600 text-white' : 'px-2.5 py-0.5 rounded font-medium text-slate-400 hover:text-white';
+                if (btn) btn.className = st === currentProvFilter ? 'px-2 py-0.5 rounded font-medium bg-indigo-600 text-white' : 'px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white';
+            });
+
+            ['ALL', 'AC', 'CL', 'PT', 'RP'].forEach(st => {
+                const btn = document.getElementById(`kota-btn-${st}`);
+                if (btn) btn.className = st === currentKotaFilter ? 'px-2 py-0.5 rounded font-medium bg-indigo-600 text-white' : 'px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white';
             });
 
             ['ALL', 'AC', 'CL', 'PT', 'RP'].forEach(st => {
@@ -1426,6 +1479,7 @@
                 const br = getFieldValue(row, 'product');
                 const seg = getFieldValue(row, 'segment');
                 const cust = getFieldValue(row, 'customer');
+                const kota = getFieldValue(row, 'lokasi_kota');
                 const lok = getFieldValue(row, 'lokasi');
                 const nk = getFieldValue(row, 'no_kontrak');
                 const bow = getFieldValue(row, 'group_bowheer');
@@ -1437,7 +1491,7 @@
                 if (fSeg && seg !== fSeg) return false;
                 if (fCust && cust !== fCust) return false;
                 if (fLok && lok !== fLok) return false;
-                if (q && !(cust.toLowerCase().includes(q) || nk.toLowerCase().includes(q) || ca.toLowerCase().includes(q) || bow.toLowerCase().includes(q) || own.toLowerCase().includes(q) || supp.toLowerCase().includes(q) || br.toLowerCase().includes(q))) return false;
+                if (q && !(cust.toLowerCase().includes(q) || nk.toLowerCase().includes(q) || ca.toLowerCase().includes(q) || bow.toLowerCase().includes(q) || own.toLowerCase().includes(q) || supp.toLowerCase().includes(q) || br.toLowerCase().includes(q) || kota.toLowerCase().includes(q) || lok.toLowerCase().includes(q))) return false;
                 return true;
             });
 
@@ -1456,7 +1510,9 @@
                     (rec.groupBowheer || '').toLowerCase().includes(q) ||
                     (rec.groupProjectOwner || '').toLowerCase().includes(q) ||
                     (rec.supplier || '').toLowerCase().includes(q) ||
-                    (rec.brand || '').toLowerCase().includes(q)
+                    (rec.brand || '').toLowerCase().includes(q) ||
+                    (rec.kota || '').toLowerCase().includes(q) ||
+                    (rec.lokasi || '').toLowerCase().includes(q)
                 )) return false;
                 return true;
             });
@@ -2021,14 +2077,24 @@
             currentProvFilter = st;
             ['ALL', 'AC', 'CL', 'PT', 'RP'].forEach(s => {
                 const btn = document.getElementById(`prov-btn-${s}`);
-                if (btn) btn.className = s === st ? 'px-2.5 py-0.5 rounded font-medium bg-indigo-600 text-white' : 'px-2.5 py-0.5 rounded font-medium text-slate-400 hover:text-white';
+                if (btn) btn.className = s === st ? 'px-2 py-0.5 rounded font-medium bg-indigo-600 text-white' : 'px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white';
             });
             updateProvinceChart();
+        }
+
+        function setKotaStatusFilter(st) {
+            currentKotaFilter = st;
+            ['ALL', 'AC', 'CL', 'PT', 'RP'].forEach(s => {
+                const btn = document.getElementById(`kota-btn-${s}`);
+                if (btn) btn.className = s === st ? 'px-2 py-0.5 rounded font-medium bg-indigo-600 text-white' : 'px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white';
+            });
+            updateLocationChart();
         }
 
         function updateAllCharts() {
             updateTop5Charts();
             updateProvinceChart();
+            updateLocationChart();
             updateSegmentChart();
         }
 
@@ -2189,30 +2255,18 @@
             renderTop5DetailList('top5-owner-details', top5Own, totalOwnAf, totalOwnOs, totalOwnKr, 'text-emerald-400');
         }
 
-        function updateProvinceChart() {
-            const scope = filteredDataNoStatus.filter(r => currentProvFilter === 'ALL' || normalizeContractStatus(getFieldValue(r, 'contract_status')) === currentProvFilter);
-            const provMap = {};
-            scope.forEach(r => {
-                const lok = getFieldValue(r, 'lokasi');
-                if (!lok) return;
-                if (!provMap[lok]) provMap[lok] = { count: 0, af: 0, os: 0 };
-                provMap[lok].count++;
-                provMap[lok].af += parseCurrencyNumber(getFieldValue(r, 'af_kontrak'));
-                provMap[lok].os += parseCurrencyNumber(getFieldValue(r, 'outstanding'));
-            });
+        function buildGroupedGeoBarChart(canvasInstance, canvasId, sortedEntries) {
+            if (canvasInstance) canvasInstance.destroy();
+            const ctx = document.getElementById(canvasId);
+            if (!ctx) return null;
 
-            const sorted = Object.entries(provMap).sort((a, b) => b[1].af - a[1].af).slice(0, 10);
-            if (chartWilayah) chartWilayah.destroy();
-            const ctx = document.getElementById('chart-sebaran-wilayah');
-            if (!ctx) return;
-
-            chartWilayah = new Chart(ctx, {
+            return new Chart(ctx, {
                 type: 'bar',
                 data: {
-                    labels: sorted.map(x => x[0]),
+                    labels: sortedEntries.map(x => x[0]),
                     datasets: [
-                        { label: 'AF Kontrak', data: sorted.map(x => x[1].af), backgroundColor: '#06b6d4', borderRadius: 5 },
-                        { label: 'AF Outstanding', data: sorted.map(x => x[1].os), backgroundColor: '#6366f1', borderRadius: 5 }
+                        { label: 'AF Kontrak', data: sortedEntries.map(x => x[1].af), backgroundColor: '#06b6d4', borderRadius: 5 },
+                        { label: 'AF Outstanding', data: sortedEntries.map(x => x[1].os), backgroundColor: '#6366f1', borderRadius: 5 }
                     ]
                 },
                 options: {
@@ -2222,7 +2276,7 @@
                         legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
                         tooltip: {
                             callbacks: {
-                                label: (c) => `${c.dataset.label}: ${formatFullRupiah(c.raw)} (${sorted[c.dataIndex][1].count} Kr)`
+                                label: (c) => `${c.dataset.label}: ${formatFullRupiah(c.raw)} (${sortedEntries[c.dataIndex][1].count} Kr)`
                             }
                         }
                     },
@@ -2235,6 +2289,38 @@
                     }
                 }
             });
+        }
+
+        function updateProvinceChart() {
+            const scope = filteredDataNoStatus.filter(r => currentProvFilter === 'ALL' || normalizeContractStatus(getFieldValue(r, 'contract_status')) === currentProvFilter);
+            const provMap = {};
+            scope.forEach(r => {
+                const lok = getFieldValue(r, 'lokasi');
+                if (!lok) return;
+                if (!provMap[lok]) provMap[lok] = { count: 0, af: 0, os: 0 };
+                provMap[lok].count++;
+                provMap[lok].af += parseCurrencyNumber(getFieldValue(r, 'af_kontrak'));
+                provMap[lok].os += parseCurrencyNumber(getFieldValue(r, 'outstanding'));
+            });
+
+            const sorted = Object.entries(provMap).sort((a, b) => b[1].af - a[1].af).slice(0, 5);
+            chartWilayah = buildGroupedGeoBarChart(chartWilayah, 'chart-sebaran-wilayah', sorted);
+        }
+
+        function updateLocationChart() {
+            const scope = filteredDataNoStatus.filter(r => currentKotaFilter === 'ALL' || normalizeContractStatus(getFieldValue(r, 'contract_status')) === currentKotaFilter);
+            const kotaMap = {};
+            scope.forEach(r => {
+                const kota = getFieldValue(r, 'lokasi_kota');
+                if (!kota) return;
+                if (!kotaMap[kota]) kotaMap[kota] = { count: 0, af: 0, os: 0 };
+                kotaMap[kota].count++;
+                kotaMap[kota].af += parseCurrencyNumber(getFieldValue(r, 'af_kontrak'));
+                kotaMap[kota].os += parseCurrencyNumber(getFieldValue(r, 'outstanding'));
+            });
+
+            const sorted = Object.entries(kotaMap).sort((a, b) => b[1].af - a[1].af).slice(0, 5);
+            chartLokasi = buildGroupedGeoBarChart(chartLokasi, 'chart-sebaran-lokasi', sorted);
         }
 
         function updateSegmentChart() {
@@ -2317,6 +2403,7 @@
                 const bow = getFieldValue(row, 'group_bowheer') || '-';
                 const own = getFieldValue(row, 'group_owner') || '-';
                 const seg = getFieldValue(row, 'segment') || '-';
+                const kota = getFieldValue(row, 'lokasi_kota') || '-';
                 const prov = getFieldValue(row, 'lokasi') || '-';
 
                 const ovdCls = ovd > 90 ? 'text-rose-400 font-extrabold' : ovd > 30 ? 'text-orange-400 font-bold' : ovd > 7 ? 'text-amber-300 font-semibold' : 'text-emerald-400';
@@ -2336,13 +2423,14 @@
                     <td class="px-3 py-2.5 text-slate-300">${escapeHtml(bow)}</td>
                     <td class="px-3 py-2.5 text-slate-300">${escapeHtml(own)}</td>
                     <td class="px-3 py-2.5 text-slate-400">${escapeHtml(seg)}</td>
+                    <td class="px-3 py-2.5 text-slate-300 whitespace-nowrap">${escapeHtml(kota)}</td>
                     <td class="px-3 py-2.5 text-slate-400 whitespace-nowrap">${escapeHtml(prov)}</td>
                 </tr>`;
-            }).join('') || '<tr><td colspan="14" class="px-4 py-8 text-center text-slate-500 italic">Tidak ada data sesuai filter aktif</td></tr>';
+            }).join('') || '<tr><td colspan="15" class="px-4 py-8 text-center text-slate-500 italic">Tidak ada data sesuai filter aktif</td></tr>';
         }
 
         function exportToCSV() {
-            const headers = ['No', 'NO_KONTRAK', 'CREDIT_ANALYST', 'NAMA_CUSTOMER', 'OVD_DAYS', 'MAX_OVD', 'SUPPLIER', 'BRAND_UNIT', 'BRAND_PRODUCT', 'CONTRACT_STATUS', 'AF_KONTRAK', 'AF_OUTSTANDING', 'GROUP_BOWHEER', 'GROUP_PROJECT_OWNER', 'SEGMENT', 'PROVINSI'];
+            const headers = ['No', 'NO_KONTRAK', 'CREDIT_ANALYST', 'NAMA_CUSTOMER', 'OVD_DAYS', 'MAX_OVD', 'SUPPLIER', 'BRAND_UNIT', 'BRAND_PRODUCT', 'CONTRACT_STATUS', 'AF_KONTRAK', 'AF_OUTSTANDING', 'GROUP_BOWHEER', 'GROUP_PROJECT_OWNER', 'SEGMENT', 'LOKASI_KOTA', 'PROVINSI'];
             const rows = filteredData.map((r, i) => [
                 i + 1,
                 getFieldValue(r, 'no_kontrak'),
@@ -2359,6 +2447,7 @@
                 getFieldValue(r, 'group_bowheer'),
                 getFieldValue(r, 'group_owner'),
                 getFieldValue(r, 'segment'),
+                getFieldValue(r, 'lokasi_kota'),
                 getFieldValue(r, 'lokasi')
             ]);
             const csv = Papa.unparse({ fields: headers, data: rows });
