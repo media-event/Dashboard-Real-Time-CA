@@ -15,8 +15,6 @@
         .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
         .status-kpi-card { cursor: pointer; transition: all 0.18s ease-in-out; }
         .status-kpi-card:hover { transform: translateY(-2px); }
-        .ca-pill-btn { cursor: pointer; transition: all 0.15s ease-in-out; }
-        .ca-pill-btn:hover { transform: translateY(-1px); }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-200 font-sans antialiased min-h-screen flex flex-col">
@@ -78,12 +76,12 @@
             </div>
         </section>
 
-        <!-- FILTER CONTROL BAR -->
+        <!-- FILTER CONTROL BAR (SINGLE SOURCE OF CA SELECTION) -->
         <section class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-4 shadow-sm">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                 <div>
-                    <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Credit Analyst (CA)</label>
-                    <select id="filter-ca" onchange="onFilterCaChange()" class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+                    <label class="block text-[10px] font-semibold text-indigo-300 uppercase tracking-wider mb-1"><i class="fa-solid fa-user-tie mr-1"></i> Credit Analyst (CA)</label>
+                    <select id="filter-ca" onchange="onFilterCaChange()" class="w-full bg-slate-900 border border-indigo-500/50 text-slate-100 font-medium text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-400">
                         <option value="">Semua Credit Analyst (CA)</option>
                     </select>
                 </div>
@@ -119,7 +117,7 @@
                     <label class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Pencarian Cepat</label>
                     <div class="flex gap-1.5">
                         <input id="search-input" type="text" oninput="applyFilters()" placeholder="Customer, Kontrak, Bowheer..." class="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
-                        <button onclick="resetFilters()" title="Reset ke Default (AC)" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl text-xs transition shrink-0">
+                        <button onclick="resetFilters()" title="Reset ke Default (AC & Semua CA)" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl text-xs transition shrink-0">
                             <i class="fa-solid fa-rotate-left"></i>
                         </button>
                     </div>
@@ -341,7 +339,7 @@
             </div>
         </section>
 
-        <!-- SUMMARY KUALITAS PEMBAYARAN & PILIHAN NAMA CREDIT ANALYST (CA) -->
+        <!-- SUMMARY KUALITAS PEMBAYARAN & PERGERAKAN OVERDUE (CLEAN 8 KPI CARDS ONLY — OPSI A) -->
         <section class="bg-slate-800/70 border border-indigo-500/30 rounded-2xl p-5 shadow-sm space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
@@ -349,7 +347,7 @@
                         <i class="fa-solid fa-user-check text-indigo-400"></i>
                         <span id="ca-summary-heading">Summary Kualitas Pembayaran &amp; Pergerakan Overdue (All Credit Analyst)</span>
                     </h2>
-                    <p class="text-xs text-slate-400 mt-0.5">Pilih nama <strong class="text-indigo-300">Credit Analyst (CA)</strong> di bawah untuk memfilter &amp; menampilkan seluruh metrik khusus CA tersebut</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Gunakan dropdown <strong class="text-indigo-300">Credit Analyst (CA)</strong> di panel filter atas untuk menampilkan metrik khusus CA tertentu</p>
                 </div>
                 <div class="flex items-center gap-2 self-start sm:self-center">
                     <span id="ca-scorecard-badge" class="text-xs bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-1 rounded-lg font-medium">0 CA Aktif</span>
@@ -401,17 +399,6 @@
                     <p id="ca-sum-npl-pct" class="text-lg font-extrabold text-rose-200 mt-0.5 font-mono">0.00%</p>
                     <p id="ca-sum-npl-detail" class="text-[10px] text-rose-300/90 font-mono truncate">0 Kr | Rp 0</p>
                 </div>
-            </div>
-
-            <!-- COMPACT BUTTON / PILL SELECTOR NAMA CREDIT ANALYST (CA) -->
-            <div class="pt-3 border-t border-slate-700/60">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                    <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                        <i class="fa-solid fa-user-tag text-indigo-400 mr-1"></i> Pilih Nama Credit Analyst (CA):
-                    </p>
-                    <span class="text-[10px] text-slate-400">Klik nama CA untuk filter • Klik ulang untuk kembali ke Semua CA</span>
-                </div>
-                <div id="ca-selector-buttons" class="flex flex-wrap gap-2"></div>
             </div>
         </section>
 
@@ -1331,7 +1318,7 @@
             evaluateEarlyWarningReminders();
             evaluateNplAccounts();
             renderKPIs();
-            renderCaPerformanceSummaryAndSelector();
+            renderCaPerformanceSummary();
             renderCharts();
             renderWilayahChart();
             renderTable();
@@ -1523,101 +1510,54 @@
             });
         }
 
-        // SUMMARY ALL CA / SELECTED CA + COMPACT NAME BUTTON SELECTOR
-        function renderCaPerformanceSummaryAndSelector() {
+        // SUMMARY KUALITAS PEMBAYARAN & PERGERAKAN OVERDUE (ALL CA / SELECTED CA DARI DROPDOWN ATAS)
+        function renderCaPerformanceSummary() {
             const selectedCa = document.getElementById('filter-ca').value;
-            const segVal = document.getElementById('filter-segment').value;
-            const custVal = document.getElementById('filter-customer').value;
-            const lokVal = document.getElementById('filter-lokasi').value;
-            const searchVal = document.getElementById('search-input').value.toLowerCase().trim();
+            const activeCaSet = new Set();
 
-            const baseForAllCas = rawData.filter(row => {
-                const rowCust = getFieldValue(row, 'customer');
-                const rowSupp = getFieldValue(row, 'supplier');
-                const rowProd = getFieldValue(row, 'product');
-                const rowBrand = getFieldValue(row, 'brand_unit');
-                const rowGB = getFieldValue(row, 'group_bowheer');
-                const rowGO = getFieldValue(row, 'group_owner');
-                const rowLok = getFieldValue(row, 'lokasi');
-                const rowSeg = getFieldValue(row, 'segment');
-                const rowKontrak = getFieldValue(row, 'no_kontrak');
-                const rowStatus = normalizeContractStatus(getFieldValue(row, 'contract_status'));
-                const rowCa = getFieldValue(row, 'ca_name');
+            const agg = {
+                totalKontrak: 0,
+                acCount: 0,
+                ovd1_30: 0,
+                ovd1_30Os: 0,
+                ovd30plus: 0,
+                ovd30plusOs: 0,
+                ovd90plusAc: 0,
+                ovd90plusAcOs: 0,
+                sumMaxOvdAc: 0,
+                osAllStatus: 0,
+                osAcRp: 0,
+                nplCount: 0,
+                nplOs: 0
+            };
 
-                return (!segVal || rowSeg === segVal) &&
-                       (!custVal || rowCust === custVal) &&
-                       (!lokVal || rowLok === lokVal) &&
-                       (!searchVal || `${rowCa} ${rowCust} ${rowSupp} ${rowGB} ${rowGO} ${rowProd} ${rowBrand} ${rowLok} ${rowSeg} ${rowKontrak} ${rowStatus}`.toLowerCase().includes(searchVal));
-            });
-
-            const caMap = {};
-            baseForAllCas.forEach(row => {
+            filteredDataNoStatus.forEach(row => {
                 const ca = getFieldValue(row, 'ca_name') || 'Unassigned';
+                if (ca !== 'Unassigned') activeCaSet.add(ca);
+
                 const status = normalizeContractStatus(getFieldValue(row, 'contract_status'));
                 const ovd = getFieldValue(row, 'ovd_days');
                 const maxOvd = getFieldValue(row, 'max_ovd');
                 const os = parseCurrencyNumber(getFieldValue(row, 'outstanding'));
 
-                if (!caMap[ca]) {
-                    caMap[ca] = {
-                        totalKontrak: 0,
-                        acCount: 0,
-                        ovd1_30: 0,
-                        ovd1_30Os: 0,
-                        ovd30plus: 0,
-                        ovd30plusOs: 0,
-                        ovd90plusAc: 0,
-                        ovd90plusAcOs: 0,
-                        sumMaxOvdAc: 0,
-                        osAllStatus: 0,
-                        osAcRp: 0,
-                        nplCount: 0,
-                        nplOs: 0
-                    };
-                }
-
-                const st = caMap[ca];
-                st.totalKontrak++;
-                st.osAllStatus += os;
+                agg.totalKontrak++;
+                agg.osAllStatus += os;
 
                 if (status === 'AC') {
-                    st.acCount++;
-                    st.sumMaxOvdAc += maxOvd;
-                    if (ovd >= 1 && ovd <= 30) { st.ovd1_30++; st.ovd1_30Os += os; }
-                    if (ovd > 30) { st.ovd30plus++; st.ovd30plusOs += os; }
-                    if (ovd > 90) { st.ovd90plusAc++; st.ovd90plusAcOs += os; }
+                    agg.acCount++;
+                    agg.sumMaxOvdAc += maxOvd;
+                    if (ovd >= 1 && ovd <= 30) { agg.ovd1_30++; agg.ovd1_30Os += os; }
+                    if (ovd > 30) { agg.ovd30plus++; agg.ovd30plusOs += os; }
+                    if (ovd > 90) { agg.ovd90plusAc++; agg.ovd90plusAcOs += os; }
                 }
 
                 if (status === 'AC' || status === 'RP') {
-                    st.osAcRp += os;
+                    agg.osAcRp += os;
                     if (ovd > 90) {
-                        st.nplCount++;
-                        st.nplOs += os;
+                        agg.nplCount++;
+                        agg.nplOs += os;
                     }
                 }
-            });
-
-            const agg = {
-                totalKontrak: 0, acCount: 0, ovd1_30: 0, ovd1_30Os: 0,
-                ovd30plus: 0, ovd30plusOs: 0, ovd90plusAc: 0, ovd90plusAcOs: 0,
-                sumMaxOvdAc: 0, osAllStatus: 0, osAcRp: 0, nplCount: 0, nplOs: 0
-            };
-
-            Object.entries(caMap).forEach(([caName, st]) => {
-                if (selectedCa && caName !== selectedCa) return;
-                agg.totalKontrak += st.totalKontrak;
-                agg.acCount += st.acCount;
-                agg.ovd1_30 += st.ovd1_30;
-                agg.ovd1_30Os += st.ovd1_30Os;
-                agg.ovd30plus += st.ovd30plus;
-                agg.ovd30plusOs += st.ovd30plusOs;
-                agg.ovd90plusAc += st.ovd90plusAc;
-                agg.ovd90plusAcOs += st.ovd90plusAcOs;
-                agg.sumMaxOvdAc += st.sumMaxOvdAc;
-                agg.osAllStatus += st.osAllStatus;
-                agg.osAcRp += st.osAcRp;
-                agg.nplCount += st.nplCount;
-                agg.nplOs += st.nplOs;
             });
 
             const headingEl = document.getElementById('ca-summary-heading');
@@ -1626,6 +1566,10 @@
                     ? `Summary Kualitas Pembayaran & Pergerakan Overdue — CA: ${selectedCa}`
                     : `Summary Kualitas Pembayaran & Pergerakan Overdue (All Credit Analyst)`;
             }
+
+            document.getElementById('ca-scorecard-badge').innerText = selectedCa
+                ? `CA Terpilih: ${selectedCa}`
+                : `${activeCaSet.size} CA Aktif`;
 
             const avgMaxOvd = agg.acCount > 0 ? (agg.sumMaxOvdAc / agg.acCount).toFixed(1) : '0.0';
             const nplPct = agg.osAcRp > 0 ? ((agg.nplOs / agg.osAcRp) * 100) : 0;
@@ -1648,49 +1592,6 @@
 
             document.getElementById('ca-sum-npl-pct').innerText = `${nplPct.toFixed(2)}%`;
             document.getElementById('ca-sum-npl-detail').innerText = `${agg.nplCount} Kr | ${formatCompactRupiah(agg.nplOs)}`;
-
-            // RENDER TOMBOL / PILL NAMA CA RINGKAS (TANPA KARTU DETAIL BESAR)
-            const sortedCas = Object.entries(caMap)
-                .filter(([name, st]) => name !== 'Unassigned' || st.totalKontrak > 0)
-                .sort((a, b) => b[1].osAllStatus - a[1].osAllStatus);
-
-            document.getElementById('ca-scorecard-badge').innerText = `${sortedCas.length} CA Aktif`;
-            const selectorContainer = document.getElementById('ca-selector-buttons');
-
-            if (!sortedCas.length) {
-                selectorContainer.innerHTML = `<span class="text-slate-500 italic text-xs">Tidak ada data Credit Analyst untuk filter saat ini.</span>`;
-                return;
-            }
-
-            const allBtnActive = !selectedCa;
-            const allBtnClass = allBtnActive
-                ? 'bg-indigo-600 text-white border-indigo-400 shadow-md shadow-indigo-950/50 ring-2 ring-indigo-400/50'
-                : 'bg-slate-900/90 text-slate-300 border-slate-700 hover:border-indigo-500/50 hover:text-white';
-
-            const allBtnHtml = `
-                <button type="button" onclick="selectCaDirectly('')" class="ca-pill-btn px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 ${allBtnClass}">
-                    <i class="fa-solid fa-users text-[11px]"></i>
-                    <span>Semua CA</span>
-                </button>`;
-
-            const caButtonsHtml = sortedCas.map(([caName]) => {
-                const isSelected = selectedCa === caName;
-                const safeCaArg = escapeHtml(caName).replace(/'/g, "\\'");
-                const btnClass = isSelected
-                    ? 'bg-indigo-600 text-white border-indigo-400 shadow-md shadow-indigo-950/50 ring-2 ring-indigo-400/50'
-                    : 'bg-slate-900/90 text-slate-200 border-slate-700 hover:border-indigo-500/50 hover:bg-slate-800';
-
-                return `
-                    <button type="button" onclick="selectCaDirectly('${safeCaArg}')" class="ca-pill-btn px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 ${btnClass}">
-                        <span class="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-extrabold shrink-0 ${isSelected ? 'bg-white/20 text-white' : 'bg-indigo-500/20 text-indigo-300'}">
-                            ${escapeHtml(caName.charAt(0).toUpperCase())}
-                        </span>
-                        <span>${escapeHtml(caName)}</span>
-                        ${isSelected ? '<i class="fa-solid fa-circle-check text-emerald-300 text-[11px] ml-0.5"></i>' : ''}
-                    </button>`;
-            }).join('');
-
-            selectorContainer.innerHTML = allBtnHtml + caButtonsHtml;
         }
 
         function setCustomerMode(mode) {
