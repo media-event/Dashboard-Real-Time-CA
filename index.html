@@ -498,53 +498,86 @@
         </section>
 
         <!-- SEBARAN PROVINSI (TOP 5), SEBARAN LOKASI / KOTA (TOP 5) & DISTRIBUSI SEGMENT -->
-        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <!-- KARTU 1: SEBARAN PROVINSI / WILAYAH (TOP 5) -->
-            <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <h2 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2"><i class="fa-solid fa-map-location-dot text-cyan-400"></i> Sebaran Provinsi / Wilayah (Top 5)</h2>
-                        <span class="text-[10px] px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 font-medium">Data Credit</span>
-                    </div>
-                    <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-700 text-[11px] self-start sm:self-center">
-                        <button onclick="setProvStatusFilter('ALL')" id="prov-btn-ALL" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">ALL</button>
-                        <button onclick="setProvStatusFilter('AC')" id="prov-btn-AC" class="px-2 py-0.5 rounded font-medium bg-indigo-600 text-white">AC</button>
-                        <button onclick="setProvStatusFilter('CL')" id="prov-btn-CL" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">CL</button>
-                        <button onclick="setProvStatusFilter('PT')" id="prov-btn-PT" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">PT</button>
-                        <button onclick="setProvStatusFilter('RP')" id="prov-btn-RP" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">RP</button>
+        <section class="space-y-3">
+            <!-- SHARED GEO SORT CONTROL BAR -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-slate-800/60 border border-slate-700/70 rounded-xl px-4 py-2.5">
+                <p class="text-xs text-slate-300 font-medium"><i class="fa-solid fa-earth-asia text-cyan-400 mr-1.5"></i> Konsentrasi Wilayah &amp; Segmen Industri (Urutan Provinsi &amp; Kota Tersinkronisasi)</p>
+                <div class="flex items-center gap-2">
+                    <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Urutkan Top 5 Wilayah:</span>
+                    <div class="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-700 text-[11px]">
+                        <button onclick="setGeoSortMode('OS')" id="geo-sort-btn-OS" class="px-2.5 py-0.5 rounded font-semibold bg-emerald-600 text-white transition">AF Outstanding</button>
+                        <button onclick="setGeoSortMode('AF')" id="geo-sort-btn-AF" class="px-2.5 py-0.5 rounded font-semibold text-slate-400 hover:text-white transition">AF Kontrak</button>
+                        <button onclick="setGeoSortMode('COUNT')" id="geo-sort-btn-COUNT" class="px-2.5 py-0.5 rounded font-semibold text-slate-400 hover:text-white transition">Kontrak</button>
                     </div>
                 </div>
-                <div class="relative flex-grow min-h-[290px]"><canvas id="chart-sebaran-wilayah"></canvas></div>
             </div>
 
-            <!-- KARTU 2: SEBARAN LOKASI / KOTA (TOP 5 - KOLOM L DATA CREDIT) -->
-            <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <h2 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2"><i class="fa-solid fa-city text-teal-400"></i> Sebaran Lokasi / Kota (Top 5)</h2>
-                        <span class="text-[10px] px-2 py-0.5 rounded bg-teal-950/60 border border-teal-500/30 text-teal-300 font-medium">Data Credit</span>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- KARTU 1: SEBARAN PROVINSI / WILAYAH (TOP 5) -->
+                <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h2 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2"><i class="fa-solid fa-map-location-dot text-cyan-400"></i> Sebaran Provinsi (Top 5)</h2>
+                                <span id="badge-geo-prov" class="text-[10px] px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 font-medium">Urut: AF OS • AC</span>
+                            </div>
+                            <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-700 text-[11px] self-start sm:self-center">
+                                <button onclick="setProvStatusFilter('ALL')" id="prov-btn-ALL" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">ALL</button>
+                                <button onclick="setProvStatusFilter('AC')" id="prov-btn-AC" class="px-2 py-0.5 rounded font-medium bg-indigo-600 text-white">AC</button>
+                                <button onclick="setProvStatusFilter('CL')" id="prov-btn-CL" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">CL</button>
+                                <button onclick="setProvStatusFilter('PT')" id="prov-btn-PT" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">PT</button>
+                                <button onclick="setProvStatusFilter('RP')" id="prov-btn-RP" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">RP</button>
+                            </div>
+                        </div>
+                        <div class="relative h-[225px]"><canvas id="chart-sebaran-wilayah"></canvas></div>
                     </div>
-                    <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-700 text-[11px] self-start sm:self-center">
-                        <button onclick="setKotaStatusFilter('ALL')" id="kota-btn-ALL" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">ALL</button>
-                        <button onclick="setKotaStatusFilter('AC')" id="kota-btn-AC" class="px-2 py-0.5 rounded font-medium bg-indigo-600 text-white">AC</button>
-                        <button onclick="setKotaStatusFilter('CL')" id="kota-btn-CL" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">CL</button>
-                        <button onclick="setKotaStatusFilter('PT')" id="kota-btn-PT" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">PT</button>
-                        <button onclick="setKotaStatusFilter('RP')" id="kota-btn-RP" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">RP</button>
+                    <div class="mt-3 pt-3 border-t border-slate-700/70">
+                        <div class="flex items-center justify-between text-[10px] text-slate-400 uppercase font-bold mb-1.5 px-1">
+                            <span>Peringkat Provinsi (1–5)</span>
+                            <span>AF Kontrak | AF OS</span>
+                        </div>
+                        <div id="top5-prov-details" class="space-y-1.5 text-xs"></div>
                     </div>
                 </div>
-                <div class="relative flex-grow min-h-[290px]"><canvas id="chart-sebaran-lokasi"></canvas></div>
-            </div>
 
-            <!-- KARTU 3: DISTRIBUSI SEGMENT INDUSTRY -->
-            <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between gap-2 mb-4">
-                        <h2 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2"><i class="fa-solid fa-chart-pie text-fuchsia-400"></i> Distribusi Segment Industry</h2>
-                        <span class="text-[10px] px-2 py-0.5 rounded bg-fuchsia-950/60 border border-fuchsia-500/30 text-fuchsia-300 font-medium shrink-0">Data Credit</span>
+                <!-- KARTU 2: SEBARAN LOKASI / KOTA (TOP 5 - KOLOM L DATA CREDIT) -->
+                <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h2 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2"><i class="fa-solid fa-city text-teal-400"></i> Sebaran Lokasi / Kota (Top 5)</h2>
+                                <span id="badge-geo-kota" class="text-[10px] px-2 py-0.5 rounded bg-teal-950/60 border border-teal-500/30 text-teal-300 font-medium">Urut: AF OS • AC</span>
+                            </div>
+                            <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-700 text-[11px] self-start sm:self-center">
+                                <button onclick="setKotaStatusFilter('ALL')" id="kota-btn-ALL" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">ALL</button>
+                                <button onclick="setKotaStatusFilter('AC')" id="kota-btn-AC" class="px-2 py-0.5 rounded font-medium bg-indigo-600 text-white">AC</button>
+                                <button onclick="setKotaStatusFilter('CL')" id="kota-btn-CL" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">CL</button>
+                                <button onclick="setKotaStatusFilter('PT')" id="kota-btn-PT" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">PT</button>
+                                <button onclick="setKotaStatusFilter('RP')" id="kota-btn-RP" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">RP</button>
+                            </div>
+                        </div>
+                        <div class="relative h-[225px]"><canvas id="chart-sebaran-lokasi"></canvas></div>
                     </div>
-                    <div class="relative h-[200px] flex items-center justify-center"><canvas id="chart-segment"></canvas></div>
+                    <div class="mt-3 pt-3 border-t border-slate-700/70">
+                        <div class="flex items-center justify-between text-[10px] text-slate-400 uppercase font-bold mb-1.5 px-1">
+                            <span>Peringkat Kota (1–5)</span>
+                            <span>AF Kontrak | AF OS</span>
+                        </div>
+                        <div id="top5-kota-details" class="space-y-1.5 text-xs"></div>
+                    </div>
                 </div>
-                <div id="segment-legend" class="mt-4 pt-4 border-t border-slate-700/60 space-y-2 text-xs"></div>
+
+                <!-- KARTU 3: DISTRIBUSI SEGMENT INDUSTRY -->
+                <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-4">
+                            <h2 class="text-sm sm:text-base font-semibold text-white flex items-center gap-2"><i class="fa-solid fa-chart-pie text-fuchsia-400"></i> Distribusi Segment Industry</h2>
+                            <span id="badge-segment-mode" class="text-[10px] px-2 py-0.5 rounded bg-fuchsia-950/60 border border-fuchsia-500/30 text-fuchsia-300 font-medium shrink-0">Urut: AF OS</span>
+                        </div>
+                        <div class="relative h-[225px] flex items-center justify-center"><canvas id="chart-segment"></canvas></div>
+                    </div>
+                    <div id="segment-legend" class="mt-4 pt-4 border-t border-slate-700/60 space-y-2 text-xs"></div>
+                </div>
             </div>
         </section>
 
@@ -680,7 +713,6 @@
         const CANDIDATE_CREDIT_SHEETS = ['DATA CREDIT', 'DATA CREDIT ', 'Data Credit', 'DATA_CREDIT', 'Database Bowheer', 'BOWHEER'];
         const CANDIDATE_CREDIT_GIDS = ['0', '1', '2', '3', '4', '5'];
 
-        // KAMUS ALIAS NORMALISASI NAMA GROUP (HANYA UNTUK MENYAMAKAN VARIASI PENULISAN GROUP)
         const ENTITY_ALIAS_RULES = [
             { pattern: /\b(TSHINGSHAN|TSINGSHAN|TSINGHAN|QINGSHAN)\b/i, canonical: 'Tsingshan Group' },
             { pattern: /\b(SINAR\s*MAS|SINARMAS)\b/i, canonical: 'Sinarmas Group' },
@@ -707,7 +739,7 @@
         let nplAccounts = [], nplModalBaseAccounts = [], nplModalFilteredAccounts = [], nplModalCaFilter = null, nplModalStatusFilter = 'ALL';
 
         let currentProvFilter = 'AC', currentKotaFilter = 'AC', customerViewMode = 'GOOD', supplierViewMode = 'GOOD';
-        let top5StatusMode = 'AC', top5SortMode = 'OS';
+        let top5StatusMode = 'AC', top5SortMode = 'OS', geoSortMode = 'OS';
         let chartCustomer = null, chartGroupBowheer = null, chartOwner = null, chartWilayah = null, chartLokasi = null, chartSegment = null;
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -882,9 +914,7 @@
                 const val = key && row[key] ? String(row[key]).trim() : '';
                 return val && val !== '-' ? val : 'Unassigned';
             }
-            if (fieldType === 'customer') {
-                return customerRaw;
-            }
+            if (fieldType === 'customer') return customerRaw;
             if (fieldType === 'supplier') {
                 if (metaMatch && metaMatch.supplier) return metaMatch.supplier;
                 const key = keys.find(k => /^SUPPLIER_NAME$|^NAMA_SUPPLIER$|^SUPPLIER$/i.test(k.trim())) || keys[46];
@@ -1108,7 +1138,6 @@
 
                     const headers = creditMatrix[hIdx].map(h => String(h || '').toUpperCase().replace(/\s+/g, ' ').trim());
 
-                    // PENCOCOKAN HEADER PRESISI SESUAI STRUKTUR SHEET DATA CREDIT (TERMASUK KOLOM L = LOKASI PROJECT KOTA)
                     let idxNk = headers.findIndex(h => /^NO_KONTRAK$|^NO KONTRAK$|^NO\.?\s*KONTRAK$|NOMOR KONTRAK|CONTRACT|AGREE/i.test(h));
                     let idxCust = headers.findIndex(h => /^NAMA_CUSTOMER$|^NAMA CUSTOMER$|^CUSTOMER$/i.test(h));
                     let idxCa = headers.findIndex(h => /^USER_CA$|^CREDIT_ANALYST$|^NAMA_CA$|^CA$/i.test(h));
@@ -1120,17 +1149,15 @@
                     let idxAf = headers.findIndex(h => h.includes('AF_KONTRAK') || h.includes('AF KONTRAK') || h === 'AF' || h.includes('NILAI AF') || h.includes('POKOK'));
                     let idxStatus = headers.findIndex(h => h.includes('CONTRACT_STATUS') || h.includes('CONTRACT STATUS') || h === 'STATUS' || h.includes('STATUS_AGREE'));
 
-                    // FALLBACK INDEKS KOLOM AKTUAL DI DATA CREDIT (0-based):
-                    // D=3 (NAMA_CUSTOMER), F=5 (USER_CA), I=8 (Group Bowhee), K=10 (Group Project Owner), L=11 (Lokasi Project Kota), M=12 (Lokasi Project Province), Z=25 (Brand), AD=29 (Supplier)
                     if (idxCust === -1) idxCust = 3;
                     if (idxCa === -1) idxCa = 5;
-                    if (idxBow === -1) idxBow = 8;    // Kolom I: Group Bowhee
-                    if (idxOwn === -1) idxOwn = 10;   // Kolom K: Group Project Owner
-                    if (idxKota === -1) idxKota = 11; // Kolom L: Lokasi Project (Kota)
-                    if (idxProv === -1) idxProv = 12; // Kolom M: Lokasi Project (Province)
+                    if (idxBow === -1) idxBow = 8;
+                    if (idxOwn === -1) idxOwn = 10;
+                    if (idxKota === -1) idxKota = 11;
+                    if (idxProv === -1) idxProv = 12;
 
-                    const idxBrandZ = 25;   // Kolom Z (ABF / FAC)
-                    const idxSuppAD = 29;   // Kolom AD (Supplier)
+                    const idxBrandZ = 25;
+                    const idxSuppAD = 29;
 
                     for (let r = hIdx + 1; r < creditMatrix.length; r++) {
                         const row = creditMatrix[r];
@@ -1460,6 +1487,8 @@
             ['OS', 'AF', 'COUNT'].forEach(m => {
                 const btn = document.getElementById(`sort-btn-${m}`);
                 if (btn) btn.className = m === top5SortMode ? 'px-2.5 py-0.5 rounded font-semibold bg-emerald-600 text-white' : 'px-2.5 py-0.5 rounded font-semibold text-slate-400 hover:text-white';
+                const geoBtn = document.getElementById(`geo-sort-btn-${m}`);
+                if (geoBtn) geoBtn.className = m === geoSortMode ? 'px-2.5 py-0.5 rounded font-semibold bg-emerald-600 text-white transition' : 'px-2.5 py-0.5 rounded font-semibold text-slate-400 hover:text-white transition';
             });
         }
 
@@ -2073,6 +2102,17 @@
             updateTop5Charts();
         }
 
+        function setGeoSortMode(mode) {
+            geoSortMode = mode;
+            ['OS', 'AF', 'COUNT'].forEach(m => {
+                const btn = document.getElementById(`geo-sort-btn-${m}`);
+                if (btn) btn.className = m === mode ? 'px-2.5 py-0.5 rounded font-semibold bg-emerald-600 text-white transition' : 'px-2.5 py-0.5 rounded font-semibold text-slate-400 hover:text-white transition';
+            });
+            updateProvinceChart();
+            updateLocationChart();
+            updateSegmentChart();
+        }
+
         function setProvStatusFilter(st) {
             currentProvFilter = st;
             ['ALL', 'AC', 'CL', 'PT', 'RP'].forEach(s => {
@@ -2098,15 +2138,15 @@
             updateSegmentChart();
         }
 
-        function sortTop5Entries(entries) {
+        function sortTop5Entries(entries, mode = top5SortMode) {
             return entries.sort((a, b) => {
-                if (top5SortMode === 'OS') return (b.os - a.os) || (b.af - a.af) || (b.count - a.count);
-                if (top5SortMode === 'AF') return (b.af - a.af) || (b.os - a.os) || (b.count - a.count);
+                if (mode === 'OS') return (b.os - a.os) || (b.af - a.af) || (b.count - a.count);
+                if (mode === 'AF') return (b.af - a.af) || (b.os - a.os) || (b.count - a.count);
                 return (b.count - a.count) || (b.os - a.os) || (b.af - a.af);
             });
         }
 
-        function renderTop5DetailList(containerId, items, totalScopeAf, totalScopeOs, totalScopeCount, accentClass) {
+        function renderTop5DetailList(containerId, items, totalScopeAf, totalScopeOs, totalScopeCount, accentClass, mode = top5SortMode) {
             const container = document.getElementById(containerId);
             if (!container) return;
             if (!items || items.length === 0) {
@@ -2114,8 +2154,8 @@
                 return;
             }
             container.innerHTML = items.map((item, idx) => {
-                const shareBase = top5SortMode === 'OS' ? (totalScopeOs > 0 ? (item.os / totalScopeOs) * 100 : 0)
-                                : top5SortMode === 'AF' ? (totalScopeAf > 0 ? (item.af / totalScopeAf) * 100 : 0)
+                const shareBase = mode === 'OS' ? (totalScopeOs > 0 ? (item.os / totalScopeOs) * 100 : 0)
+                                : mode === 'AF' ? (totalScopeAf > 0 ? (item.af / totalScopeAf) * 100 : 0)
                                 : (totalScopeCount > 0 ? (item.count / totalScopeCount) * 100 : 0);
                 return `<div class="bg-slate-900/75 border border-slate-700/60 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
                     <div class="min-w-0">
@@ -2132,13 +2172,13 @@
             }).join('');
         }
 
-        function buildHorizontalBarChart(canvasInstance, canvasId, items, barColor) {
+        function buildHorizontalBarChart(canvasInstance, canvasId, items, barColor, mode = top5SortMode) {
             if (canvasInstance) canvasInstance.destroy();
             const ctx = document.getElementById(canvasId);
             if (!ctx) return null;
 
             const labels = items.map(x => x.label.length > 22 ? x.label.slice(0, 22) + '…' : x.label);
-            const values = items.map(x => top5SortMode === 'OS' ? x.os : top5SortMode === 'AF' ? x.af : x.count);
+            const values = items.map(x => mode === 'OS' ? x.os : mode === 'AF' ? x.af : x.count);
 
             return new Chart(ctx, {
                 type: 'bar',
@@ -2176,7 +2216,7 @@
                             ticks: {
                                 color: '#94a3b8',
                                 font: { size: 10 },
-                                callback: (v) => top5SortMode === 'COUNT' ? v : new Intl.NumberFormat('id-ID', { notation: 'compact' }).format(v)
+                                callback: (v) => mode === 'COUNT' ? v : new Intl.NumberFormat('id-ID', { notation: 'compact' }).format(v)
                             }
                         },
                         y: {
@@ -2213,11 +2253,10 @@
                 custMap[key].af += af;
                 custMap[key].os += os;
             });
-            const top5Cust = sortTop5Entries(Object.values(custMap)).slice(0, 5);
-            chartCustomer = buildHorizontalBarChart(chartCustomer, 'chart-top-customer', top5Cust, '#f59e0b');
-            renderTop5DetailList('top5-customer-details', top5Cust, totalCustAf, totalCustOs, totalCustKr, 'text-amber-400');
+            const top5Cust = sortTop5Entries(Object.values(custMap), top5SortMode).slice(0, 5);
+            chartCustomer = buildHorizontalBarChart(chartCustomer, 'chart-top-customer', top5Cust, '#f59e0b', top5SortMode);
+            renderTop5DetailList('top5-customer-details', top5Cust, totalCustAf, totalCustOs, totalCustKr, 'text-amber-400', top5SortMode);
 
-            // GUNAKAN arScope YANG SUDAH DI-JOIN DENGAN KOLOM I (GROUP BOWHEE) & KOLOM K (GROUP PROJECT OWNER) DARI DATA CREDIT
             let totalBowAf = 0, totalBowOs = 0, totalBowKr = 0;
             let totalOwnAf = 0, totalOwnOs = 0, totalOwnKr = 0;
             const bowMap = {}, ownMap = {};
@@ -2246,28 +2285,39 @@
                 }
             });
 
-            const top5Bow = sortTop5Entries(Object.values(bowMap)).slice(0, 5);
-            chartGroupBowheer = buildHorizontalBarChart(chartGroupBowheer, 'chart-top-group-bowheer', top5Bow, '#6366f1');
-            renderTop5DetailList('top5-bowheer-details', top5Bow, totalBowAf, totalBowOs, totalBowKr, 'text-indigo-400');
+            const top5Bow = sortTop5Entries(Object.values(bowMap), top5SortMode).slice(0, 5);
+            chartGroupBowheer = buildHorizontalBarChart(chartGroupBowheer, 'chart-top-group-bowheer', top5Bow, '#6366f1', top5SortMode);
+            renderTop5DetailList('top5-bowheer-details', top5Bow, totalBowAf, totalBowOs, totalBowKr, 'text-indigo-400', top5SortMode);
 
-            const top5Own = sortTop5Entries(Object.values(ownMap)).slice(0, 5);
-            chartOwner = buildHorizontalBarChart(chartOwner, 'chart-top-owner', top5Own, '#10b981');
-            renderTop5DetailList('top5-owner-details', top5Own, totalOwnAf, totalOwnOs, totalOwnKr, 'text-emerald-400');
+            const top5Own = sortTop5Entries(Object.values(ownMap), top5SortMode).slice(0, 5);
+            chartOwner = buildHorizontalBarChart(chartOwner, 'chart-top-owner', top5Own, '#10b981', top5SortMode);
+            renderTop5DetailList('top5-owner-details', top5Own, totalOwnAf, totalOwnOs, totalOwnKr, 'text-emerald-400', top5SortMode);
         }
 
-        function buildGroupedGeoBarChart(canvasInstance, canvasId, sortedEntries) {
+        function buildGroupedGeoBarChart(canvasInstance, canvasId, sortedItems) {
             if (canvasInstance) canvasInstance.destroy();
             const ctx = document.getElementById(canvasId);
             if (!ctx) return null;
 
+            const datasets = geoSortMode === 'COUNT'
+                ? [
+                    { label: 'Jumlah Kontrak', data: sortedItems.map(x => x.count), backgroundColor: '#10b981', borderRadius: 5 }
+                ]
+                : geoSortMode === 'AF'
+                ? [
+                    { label: 'AF Kontrak', data: sortedItems.map(x => x.af), backgroundColor: '#06b6d4', borderRadius: 5 },
+                    { label: 'AF Outstanding', data: sortedItems.map(x => x.os), backgroundColor: '#6366f1', borderRadius: 5 }
+                ]
+                : [
+                    { label: 'AF Outstanding', data: sortedItems.map(x => x.os), backgroundColor: '#6366f1', borderRadius: 5 },
+                    { label: 'AF Kontrak', data: sortedItems.map(x => x.af), backgroundColor: '#06b6d4', borderRadius: 5 }
+                ];
+
             return new Chart(ctx, {
                 type: 'bar',
                 data: {
-                    labels: sortedEntries.map(x => x[0]),
-                    datasets: [
-                        { label: 'AF Kontrak', data: sortedEntries.map(x => x[1].af), backgroundColor: '#06b6d4', borderRadius: 5 },
-                        { label: 'AF Outstanding', data: sortedEntries.map(x => x[1].os), backgroundColor: '#6366f1', borderRadius: 5 }
-                    ]
+                    labels: sortedItems.map(x => x.label),
+                    datasets
                 },
                 options: {
                     responsive: true,
@@ -2276,7 +2326,13 @@
                         legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
                         tooltip: {
                             callbacks: {
-                                label: (c) => `${c.dataset.label}: ${formatFullRupiah(c.raw)} (${sortedEntries[c.dataIndex][1].count} Kr)`
+                                label: (c) => {
+                                    const item = sortedItems[c.dataIndex];
+                                    if (geoSortMode === 'COUNT') {
+                                        return `${item.count} Kontrak | AF OS: ${formatFullRupiah(item.os)} | AF Kontrak: ${formatFullRupiah(item.af)}`;
+                                    }
+                                    return `${c.dataset.label}: ${formatFullRupiah(c.raw)} (${item.count} Kr)`;
+                                }
                             }
                         }
                     },
@@ -2284,7 +2340,11 @@
                         x: { grid: { display: false }, ticks: { color: '#cbd5e1', font: { size: 10 } } },
                         y: {
                             grid: { color: 'rgba(148, 163, 184, 0.1)' },
-                            ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => new Intl.NumberFormat('id-ID', { notation: 'compact' }).format(v) }
+                            ticks: {
+                                color: '#94a3b8',
+                                font: { size: 10 },
+                                callback: v => geoSortMode === 'COUNT' ? v : new Intl.NumberFormat('id-ID', { notation: 'compact' }).format(v)
+                            }
                         }
                     }
                 }
@@ -2294,48 +2354,83 @@
         function updateProvinceChart() {
             const scope = filteredDataNoStatus.filter(r => currentProvFilter === 'ALL' || normalizeContractStatus(getFieldValue(r, 'contract_status')) === currentProvFilter);
             const provMap = {};
+            let totalScopeAf = 0, totalScopeOs = 0, totalScopeCount = 0;
+
             scope.forEach(r => {
                 const lok = getFieldValue(r, 'lokasi');
                 if (!lok) return;
-                if (!provMap[lok]) provMap[lok] = { count: 0, af: 0, os: 0 };
+                const af = parseCurrencyNumber(getFieldValue(r, 'af_kontrak'));
+                const os = parseCurrencyNumber(getFieldValue(r, 'outstanding'));
+                totalScopeAf += af;
+                totalScopeOs += os;
+                totalScopeCount++;
+
+                if (!provMap[lok]) provMap[lok] = { label: lok, count: 0, af: 0, os: 0 };
                 provMap[lok].count++;
-                provMap[lok].af += parseCurrencyNumber(getFieldValue(r, 'af_kontrak'));
-                provMap[lok].os += parseCurrencyNumber(getFieldValue(r, 'outstanding'));
+                provMap[lok].af += af;
+                provMap[lok].os += os;
             });
 
-            const sorted = Object.entries(provMap).sort((a, b) => b[1].af - a[1].af).slice(0, 5);
+            const modeLabel = geoSortMode === 'OS' ? 'AF OS' : geoSortMode === 'AF' ? 'AF Kontrak' : 'Kontrak';
+            const badgeEl = document.getElementById('badge-geo-prov');
+            if (badgeEl) badgeEl.textContent = `Urut: ${modeLabel} • ${currentProvFilter}`;
+
+            const sorted = sortTop5Entries(Object.values(provMap), geoSortMode).slice(0, 5);
             chartWilayah = buildGroupedGeoBarChart(chartWilayah, 'chart-sebaran-wilayah', sorted);
+            renderTop5DetailList('top5-prov-details', sorted, totalScopeAf, totalScopeOs, totalScopeCount, 'text-cyan-400', geoSortMode);
         }
 
         function updateLocationChart() {
             const scope = filteredDataNoStatus.filter(r => currentKotaFilter === 'ALL' || normalizeContractStatus(getFieldValue(r, 'contract_status')) === currentKotaFilter);
             const kotaMap = {};
+            let totalScopeAf = 0, totalScopeOs = 0, totalScopeCount = 0;
+
             scope.forEach(r => {
                 const kota = getFieldValue(r, 'lokasi_kota');
                 if (!kota) return;
-                if (!kotaMap[kota]) kotaMap[kota] = { count: 0, af: 0, os: 0 };
+                const af = parseCurrencyNumber(getFieldValue(r, 'af_kontrak'));
+                const os = parseCurrencyNumber(getFieldValue(r, 'outstanding'));
+                totalScopeAf += af;
+                totalScopeOs += os;
+                totalScopeCount++;
+
+                if (!kotaMap[kota]) kotaMap[kota] = { label: kota, count: 0, af: 0, os: 0 };
                 kotaMap[kota].count++;
-                kotaMap[kota].af += parseCurrencyNumber(getFieldValue(r, 'af_kontrak'));
-                kotaMap[kota].os += parseCurrencyNumber(getFieldValue(r, 'outstanding'));
+                kotaMap[kota].af += af;
+                kotaMap[kota].os += os;
             });
 
-            const sorted = Object.entries(kotaMap).sort((a, b) => b[1].af - a[1].af).slice(0, 5);
+            const modeLabel = geoSortMode === 'OS' ? 'AF OS' : geoSortMode === 'AF' ? 'AF Kontrak' : 'Kontrak';
+            const badgeEl = document.getElementById('badge-geo-kota');
+            if (badgeEl) badgeEl.textContent = `Urut: ${modeLabel} • ${currentKotaFilter}`;
+
+            const sorted = sortTop5Entries(Object.values(kotaMap), geoSortMode).slice(0, 5);
             chartLokasi = buildGroupedGeoBarChart(chartLokasi, 'chart-sebaran-lokasi', sorted);
+            renderTop5DetailList('top5-kota-details', sorted, totalScopeAf, totalScopeOs, totalScopeCount, 'text-teal-400', geoSortMode);
         }
 
         function updateSegmentChart() {
             const segMap = {};
-            let totalAf = 0;
+            let totalMetric = 0;
             filteredData.forEach(r => {
                 const seg = getFieldValue(r, 'segment') || 'Others';
                 const af = parseCurrencyNumber(getFieldValue(r, 'af_kontrak'));
-                totalAf += af;
-                if (!segMap[seg]) segMap[seg] = { count: 0, af: 0 };
+                const os = parseCurrencyNumber(getFieldValue(r, 'outstanding'));
+                if (!segMap[seg]) segMap[seg] = { label: seg, count: 0, af: 0, os: 0 };
                 segMap[seg].count++;
                 segMap[seg].af += af;
+                segMap[seg].os += os;
             });
 
-            const sorted = Object.entries(segMap).sort((a, b) => b[1].af - a[1].af);
+            const sorted = sortTop5Entries(Object.values(segMap), geoSortMode);
+            sorted.forEach(d => {
+                totalMetric += geoSortMode === 'OS' ? d.os : geoSortMode === 'AF' ? d.af : d.count;
+            });
+
+            const modeLabel = geoSortMode === 'OS' ? 'AF OS' : geoSortMode === 'AF' ? 'AF Kontrak' : 'Kontrak';
+            const segBadge = document.getElementById('badge-segment-mode');
+            if (segBadge) segBadge.textContent = `Urut: ${modeLabel}`;
+
             const colors = ['#d946ef', '#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#f43f5e', '#8b5cf6', '#64748b'];
 
             if (chartSegment) chartSegment.destroy();
@@ -2344,9 +2439,9 @@
                 chartSegment = new Chart(ctx, {
                     type: 'doughnut',
                     data: {
-                        labels: sorted.map(x => x[0]),
+                        labels: sorted.map(x => x.label),
                         datasets: [{
-                            data: sorted.map(x => x[1].af),
+                            data: sorted.map(x => geoSortMode === 'OS' ? x.os : geoSortMode === 'AF' ? x.af : x.count),
                             backgroundColor: colors,
                             borderWidth: 1,
                             borderColor: '#0f172a'
@@ -2360,7 +2455,10 @@
                             legend: { display: false },
                             tooltip: {
                                 callbacks: {
-                                    label: (c) => `${c.label}: ${formatCompactRupiah(c.raw)} (${sorted[c.dataIndex][1].count} Kr)`
+                                    label: (c) => {
+                                        const item = sorted[c.dataIndex];
+                                        return `${item.label}: ${item.count} Kr | AF OS: ${formatCompactRupiah(item.os)} | AF Kontrak: ${formatCompactRupiah(item.af)}`;
+                                    }
                                 }
                             }
                         }
@@ -2370,14 +2468,18 @@
 
             const legendEl = document.getElementById('segment-legend');
             if (legendEl) {
-                legendEl.innerHTML = sorted.slice(0, 6).map(([seg, d], i) => {
-                    const pct = totalAf > 0 ? ((d.af / totalAf) * 100).toFixed(1) : '0.0';
+                legendEl.innerHTML = sorted.slice(0, 6).map((d, i) => {
+                    const val = geoSortMode === 'OS' ? d.os : geoSortMode === 'AF' ? d.af : d.count;
+                    const pct = totalMetric > 0 ? ((val / totalMetric) * 100).toFixed(1) : '0.0';
+                    const rightLabel = geoSortMode === 'COUNT'
+                        ? `${d.count} Kr (${pct}%)`
+                        : `${d.count} Kr • ${formatCompactRupiah(val)} (${pct}%)`;
                     return `<div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2 min-w-0">
                             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${colors[i % colors.length]}"></span>
-                            <span class="text-slate-300 truncate">${escapeHtml(seg)}</span>
+                            <span class="text-slate-300 truncate">${escapeHtml(d.label)}</span>
                         </div>
-                        <span class="font-mono text-slate-400 shrink-0">${d.count} Kr (${pct}%)</span>
+                        <span class="font-mono text-slate-400 shrink-0 text-[11px]">${rightLabel}</span>
                     </div>`;
                 }).join('') || '<p class="text-slate-500 italic">Tidak ada data segment</p>';
             }
