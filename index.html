@@ -2478,10 +2478,364 @@
             if (bBow) bBow.textContent = `Data Credit • ${stLabel}`;
             if (bOwn) bOwn.textContent = `Data Credit • ${stLabel}`;
 
-            const arScope = filteredDataNoStatus.filter(r => top5StatusMode === 'ALL' || normalizeContractStatus(getFieldValue(r, 'contract_status')) === top5StatusMode);
+            // 1. TOP 5 CUSTOMER (AR Info)
+            const arScope = filteredDataNoStatus.filter(r =>
+                top5StatusMode === 'ALL' || normalizeContractStatus(getFieldValue(r, 'contract_status')) === top5StatusMode
+            );
             let totalCustAf = 0, totalCustOs = 0, totalCustKr = arScope.length;
+            const custMap = {};
 
-            document.getElementById('npl-modal-body').innerHTML = nplModalFilteredAccounts.map((a, i) => `
+            arScope.forEach(r => {
+                const rawName = getFieldValue(r, 'customer') || 'Unknown';
+                const normKey = normalizeEntityName(rawName) || 'UNKNOWN';
+                const af = parseCurrencyNumber(getFieldValue(r, 'af_kontrak'));
+                const os = parseCurrencyNumber(getFieldValue(r, 'outstanding'));
+                totalCustAf += af;
+                totalCustOs += os;
+                if (!custMap[normKey]) {
+                    custMap[normKey] = { label: formatEntityDisplay(rawName) || rawName, count: 0, af: 0, os: 0 };
+                }
+                custMap[normKey].count++;
+                custMap[normKey].af += af;
+                custMap[normKey].os += os;
+            });
+
+            const topCustItems = sortTop5Entries(Object.values(custMap), top5SortMode).slice(0, 5);
+            chartCustomer = buildHorizontalBarChart(chartCustomer, 'chart-top-customer', topCustItems, '#f59e0b', top5SortMode);
+            renderTop5DetailList('top5-customer-details', topCustItems, totalCustAf, totalCustOs, totalCustKr, 'text-amber-400', top5SortMode);
+
+            // 2. TOP 5 GROUP BOWHEER (Data Credit)
+            const crScope = filteredCreditRecordsNoStatus.filter(rec =>
+                top5StatusMode === 'ALL' || rec.status === top5StatusMode
+            );
+            let totalBowAf = 0, totalBowOs = 0, totalBowKr = 0;
+            const bowMap = {};
+
+            crScope.forEach(rec => {
+                if (!rec.groupBowheer) return;
+                const normKey = normalizeEntityName(rec.groupBowheer);
+                if (!normKey) return;
+                const af = rec.afKontrak || 0;
+                const os = rec.outstanding || 0;
+                totalBowAf += af;
+                totalBowOs += os;
+                totalBowKr++;
+                if (!bowMap[normKey]) {
+                    bowMap[normKey] = { label: rec.groupBowheer, count: 0, af: 0, os: 0 };
+                }
+                bowMap[normKey].count++;
+                bowMap[normKey].af += af;
+                bowMap[normKey].os += os;
+            });
+
+            const topBowItems = sortTop5Entries(Object.values(bowMap), top5SortMode).slice(0, 5);
+            chartGroupBowheer = buildHorizontalBarChart(chartGroupBowheer, 'chart-top-group-bowheer', topBowItems, '#6366f1', top5SortMode);
+            renderTop5DetailList('top5-bowheer-details', topBowItems, totalBowAf, totalBowOs, totalBowKr, 'text-indigo-400', top5SortMode);
+
+            // 3. TOP 5 GROUP PROJECT OWNER (Data Credit)
+            let totalOwnAf = 0, totalOwnOs = 0, totalOwnKr = 0;
+            const ownMap = {};
+
+            crScope.forEach(rec => {
+                if (!rec.groupProjectOwner) return;
+                const normKey = normalizeEntityName(rec.groupProjectOwner);
+                if (!normKey) return;
+                const af = rec.afKontrak || 0;
+                const os = rec.outstanding || 0;
+                totalOwnAf += af;
+                totalOwnOs += os;
+                totalOwnKr++;
+                if (!ownMap[normKey]) {
+                    ownMap[normKey] = { label: rec.groupProjectOwner, count: 0, af: 0, os: 0 };
+                }
+                ownMap[normKey].count++;
+                ownMap[normKey].af += af;
+                ownMap[normKey].os += os;
+            });
+
+            const topOwnItems = sortTop5Entries(Object.values(ownMap), top5SortMode).slice(0, 5);
+            chartOwner = buildHorizontalBarChart(chartOwner, 'chart-top-owner', topOwnItems, '#10b981', top5SortMode);
+            renderTop5DetailList('top5-owner-details', topOwnItems, totalOwnAf, totalOwnOs, totalOwnKr, 'text-emerald-400', top5SortMode);
+        }
+
+        function updateProvinceChart() {
+            const sortLabel = geoSortMode === 'OS' ? 'AF OS' : geoSortMode === 'AF' ? 'AF Kontrak' : 'Kontrak';
+            const badge = document.getElementById('badge-geo-prov');
+            if (badge) badge.textContent = `Urut: ${sortLabel} • ${currentProvFilter}`;
+
+            const scope = filteredDataNoStatus.filter(r =>
+                currentProvFilter === 'ALL' || normalizeContractStatus(getFieldValue(r, 'contract_status')) === currentProvFilter
+            );
+
+            let totalAf = 0, totalOs = 0, totalKr = 0;
+            const provMap = {};
+            scope.forEach(r => {
+                const prov = getFieldValue(r, 'lokasi') || 'Tidak Diketahui';
+                const af = parseCurrencyNumber(getFieldValue(r, 'af_kontrak'));
+                const os = parseCurrencyNumber(getFieldValue(r, 'outstanding'));
+                totalAf += af;
+                totalOs += os;
+                totalKr++;
+                if (!provMap[prov]) provMap[prov] = { label: prov, count: 0, af: 0, os: 0 };
+                provMap[prov].count++;
+                provMap[prov].af += af;
+                provMap[prov].os += os;
+            });
+
+            const topItems = sortTop5Entries(Object.values(provMap), geoSortMode).slice(0, 5);
+            chartWilayah = buildHorizontalBarChart(chartWilayah, 'chart-sebaran-wilayah', topItems, '#06b6d4', geoSortMode);
+            renderTop5DetailList('top5-prov-details', topItems, totalAf, totalOs, totalKr, 'text-cyan-400', geoSortMode);
+        }
+
+        function updateLocationChart() {
+            const sortLabel = geoSortMode === 'OS' ? 'AF OS' : geoSortMode === 'AF' ? 'AF Kontrak' : 'Kontrak';
+            const badge = document.getElementById('badge-geo-kota');
+            if (badge) badge.textContent = `Urut: ${sortLabel} • ${currentKotaFilter}`;
+
+            const scope = filteredDataNoStatus.filter(r =>
+                currentKotaFilter === 'ALL' || normalizeContractStatus(getFieldValue(r, 'contract_status')) === currentKotaFilter
+            );
+
+            let totalAf = 0, totalOs = 0, totalKr = 0;
+            const kotaMap = {};
+            scope.forEach(r => {
+                const kota = getFieldValue(r, 'lokasi_kota') || 'Tidak Diketahui';
+                const af = parseCurrencyNumber(getFieldValue(r, 'af_kontrak'));
+                const os = parseCurrencyNumber(getFieldValue(r, 'outstanding'));
+                totalAf += af;
+                totalOs += os;
+                totalKr++;
+                if (!kotaMap[kota]) kotaMap[kota] = { label: kota, count: 0, af: 0, os: 0 };
+                kotaMap[kota].count++;
+                kotaMap[kota].af += af;
+                kotaMap[kota].os += os;
+            });
+
+            const topItems = sortTop5Entries(Object.values(kotaMap), geoSortMode).slice(0, 5);
+            chartLokasi = buildHorizontalBarChart(chartLokasi, 'chart-sebaran-lokasi', topItems, '#14b8a6', geoSortMode);
+            renderTop5DetailList('top5-kota-details', topItems, totalAf, totalOs, totalKr, 'text-teal-400', geoSortMode);
+        }
+
+        function updateSegmentChart() {
+            const sortLabel = geoSortMode === 'OS' ? 'AF OS' : geoSortMode === 'AF' ? 'AF Kontrak' : 'Kontrak';
+            const badge = document.getElementById('badge-segment-mode');
+            if (badge) badge.textContent = `Urut: ${sortLabel}`;
+
+            let totalAf = 0, totalOs = 0, totalKr = filteredData.length;
+            const segMap = {};
+            filteredData.forEach(r => {
+                const seg = getFieldValue(r, 'segment') || 'Others';
+                const af = parseCurrencyNumber(getFieldValue(r, 'af_kontrak'));
+                const os = parseCurrencyNumber(getFieldValue(r, 'outstanding'));
+                totalAf += af;
+                totalOs += os;
+                if (!segMap[seg]) segMap[seg] = { label: seg, count: 0, af: 0, os: 0 };
+                segMap[seg].count++;
+                segMap[seg].af += af;
+                segMap[seg].os += os;
+            });
+
+            const sortedSegs = sortTop5Entries(Object.values(segMap), geoSortMode);
+            const colors = ['#d946ef', '#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#f43f5e', '#8b5cf6', '#64748b'];
+
+            if (chartSegment) chartSegment.destroy();
+            const ctx = document.getElementById('chart-segment');
+            if (ctx) {
+                chartSegment = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: sortedSegs.map(x => x.label),
+                        datasets: [{
+                            data: sortedSegs.map(x => geoSortMode === 'OS' ? x.os : geoSortMode === 'AF' ? x.af : x.count),
+                            backgroundColor: sortedSegs.map((_, i) => colors[i % colors.length]),
+                            borderColor: '#0f172a',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '62%',
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => {
+                                        const item = sortedSegs[context.dataIndex];
+                                        return [
+                                            `${item.label}: ${item.count} Kr`,
+                                            `AF: ${formatCompactRupiah(item.af)} | OS: ${formatCompactRupiah(item.os)}`
+                                        ];
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            const legendEl = document.getElementById('segment-legend');
+            if (legendEl) {
+                const denom = geoSortMode === 'OS' ? totalOs : geoSortMode === 'AF' ? totalAf : totalKr;
+                legendEl.innerHTML = sortedSegs.slice(0, 6).map((item, i) => {
+                    const val = geoSortMode === 'OS' ? item.os : geoSortMode === 'AF' ? item.af : item.count;
+                    const pct = denom > 0 ? ((val / denom) * 100).toFixed(1) : '0.0';
+                    return `<div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${colors[i % colors.length]}"></span>
+                            <span class="text-slate-300 truncate">${escapeHtml(item.label)}</span>
+                        </div>
+                        <span class="font-mono text-slate-200 font-bold shrink-0">${geoSortMode === 'COUNT' ? item.count + ' Kr' : formatCompactRupiah(val)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+                    </div>`;
+                }).join('') || '<p class="text-slate-500 italic">Tidak ada data segment</p>';
+            }
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('table-body');
+            const countEl = document.getElementById('table-row-count');
+            if (countEl) countEl.textContent = `${filteredData.length} Baris`;
+            if (!tbody) return;
+
+            const displayRows = filteredData.slice(0, 500);
+            tbody.innerHTML = displayRows.map((r, i) => {
+                const st = normalizeContractStatus(getFieldValue(r, 'contract_status'));
+                const stClass = st === 'AC' ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
+                              : st === 'RP' ? 'text-rose-400 bg-rose-500/10 border-rose-500/30'
+                              : st === 'PT' ? 'text-blue-400 bg-blue-500/10 border-blue-500/30'
+                              : 'text-slate-300 bg-slate-700/40 border-slate-600';
+                const ovd = getFieldValue(r, 'ovd_days');
+                const ovdClass = ovd > 90 ? 'text-rose-400 font-bold' : ovd > 30 ? 'text-orange-400 font-bold' : ovd > 0 ? 'text-yellow-300' : 'text-emerald-400';
+
+                return `<tr class="hover:bg-slate-700/40 transition">
+                    <td class="px-3 py-2.5 text-slate-500 font-mono">${i + 1}</td>
+                    <td class="px-3 py-2.5 font-mono text-white whitespace-nowrap">${escapeHtml(getFieldValue(r, 'no_kontrak') || '-')}</td>
+                    <td class="px-3 py-2.5 text-indigo-300 whitespace-nowrap">${escapeHtml(getFieldValue(r, 'ca_name'))}</td>
+                    <td class="px-3 py-2.5 font-medium text-slate-200 whitespace-nowrap">${escapeHtml(getFieldValue(r, 'customer') || '-')}</td>
+                    <td class="px-3 py-2.5 text-center font-mono ${ovdClass}">${ovd}</td>
+                    <td class="px-3 py-2.5 text-center font-mono text-slate-400">${getFieldValue(r, 'max_ovd')}</td>
+                    <td class="px-3 py-2.5 text-slate-300 whitespace-nowrap">${escapeHtml(getFieldValue(r, 'supplier') || '-')}</td>
+                    <td class="px-3 py-2.5 text-slate-300 whitespace-nowrap">${escapeHtml(getFieldValue(r, 'brand_unit') || '-')}</td>
+                    <td class="px-3 py-2.5 text-cyan-300 font-semibold whitespace-nowrap">${escapeHtml(getFieldValue(r, 'product'))}</td>
+                    <td class="px-3 py-2.5 whitespace-nowrap"><span class="px-2 py-0.5 rounded border text-[10px] font-bold ${stClass}">${st}</span></td>
+                    <td class="px-3 py-2.5 text-slate-300 whitespace-nowrap">${escapeHtml(getFieldValue(r, 'group_bowheer') || '-')}</td>
+                    <td class="px-3 py-2.5 text-slate-300 whitespace-nowrap">${escapeHtml(getFieldValue(r, 'group_owner') || '-')}</td>
+                    <td class="px-3 py-2.5 text-slate-300 whitespace-nowrap">${escapeHtml(getFieldValue(r, 'segment') || '-')}</td>
+                    <td class="px-3 py-2.5 text-slate-300 whitespace-nowrap">${escapeHtml(getFieldValue(r, 'lokasi_kota') || '-')}</td>
+                    <td class="px-3 py-2.5 text-slate-300 whitespace-nowrap">${escapeHtml(getFieldValue(r, 'lokasi') || '-')}</td>
+                </tr>`;
+            }).join('') || '<tr><td colspan="15" class="px-4 py-8 text-center text-slate-500 italic">Tidak ada data yang cocok dengan filter</td></tr>';
+        }
+
+        function exportToCSV() {
+            const headers = ['No', 'NO_KONTRAK', 'CA', 'NAMA_CUSTOMER', 'OVD_DAYS', 'MAX_OVD', 'SUPPLIER', 'BRAND_UNIT', 'BRAND_PRODUCT', 'CONTRACT_STATUS', 'GROUP_BOWHEER', 'GROUP_PROJECT_OWNER', 'SEGMENT', 'LOKASI_KOTA', 'PROVINSI', 'AF_KONTRAK', 'AF_OUTSTANDING'];
+            const rows = filteredData.map((r, i) => [
+                i + 1,
+                getFieldValue(r, 'no_kontrak'),
+                getFieldValue(r, 'ca_name'),
+                getFieldValue(r, 'customer'),
+                getFieldValue(r, 'ovd_days'),
+                getFieldValue(r, 'max_ovd'),
+                getFieldValue(r, 'supplier'),
+                getFieldValue(r, 'brand_unit'),
+                getFieldValue(r, 'product'),
+                normalizeContractStatus(getFieldValue(r, 'contract_status')),
+                getFieldValue(r, 'group_bowheer'),
+                getFieldValue(r, 'group_owner'),
+                getFieldValue(r, 'segment'),
+                getFieldValue(r, 'lokasi_kota'),
+                getFieldValue(r, 'lokasi'),
+                parseCurrencyNumber(getFieldValue(r, 'af_kontrak')),
+                parseCurrencyNumber(getFieldValue(r, 'outstanding'))
+            ]);
+            const csv = Papa.unparse({ fields: headers, data: rows });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Dashboard_Portofolio_CA_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // MODAL REMINDER EARLY WARNING
+        function openReminderModal() {
+            modalDisplayAccounts = [...warningAccounts];
+            const tbody = document.getElementById('reminder-modal-body');
+            if (tbody) {
+                tbody.innerHTML = modalDisplayAccounts.map((a, i) => {
+                    const isExact20 = a.ovdDays === 20;
+                    const badge = isExact20
+                        ? '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] font-bold">TEPAT 20 HR</span>'
+                        : '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold">ZONA KRITIS</span>';
+                    return `<tr class="hover:bg-slate-800/60">
+                        <td class="px-3 py-2 font-mono text-slate-400">${i + 1}</td>
+                        <td class="px-3 py-2 whitespace-nowrap">${badge}</td>
+                        <td class="px-3 py-2 text-indigo-300 whitespace-nowrap">${escapeHtml(a.caName)}</td>
+                        <td class="px-3 py-2 font-mono text-white whitespace-nowrap">${escapeHtml(a.noKontrak)}</td>
+                        <td class="px-3 py-2 font-semibold text-slate-200 whitespace-nowrap">${escapeHtml(a.customer)}</td>
+                        <td class="px-3 py-2 text-center font-mono font-bold text-amber-400">${a.ovdDays}</td>
+                        <td class="px-3 py-2 text-center font-mono text-slate-400">${a.maxOvd}</td>
+                        <td class="px-3 py-2 text-right font-mono text-emerald-300 whitespace-nowrap">${formatFullRupiah(a.outstanding)}</td>
+                        <td class="px-3 py-2 text-slate-300 whitespace-nowrap">${escapeHtml(a.owner)}</td>
+                    </tr>`;
+                }).join('') || '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-500">Nihil akun early warning</td></tr>';
+            }
+            document.getElementById('reminder-modal').classList.remove('hidden');
+        }
+
+        function closeReminderModal() {
+            document.getElementById('reminder-modal').classList.add('hidden');
+        }
+
+        function copyReminderList() {
+            const lines = modalDisplayAccounts.map((a, i) => `${i + 1}. ${a.customer} (${a.noKontrak}) - OVD ${a.ovdDays} hr | CA: ${a.caName} | OS: ${formatFullRupiah(a.outstanding)}`);
+            navigator.clipboard.writeText(`*REMINDER EARLY WARNING OVD 20–29 HARI*\nTotal: ${modalDisplayAccounts.length} Kontrak\n\n${lines.join('\n')}`);
+            const btn = document.getElementById('btn-copy-reminder-text');
+            if (btn) {
+                btn.textContent = 'Tersalin!';
+                setTimeout(() => btn.textContent = 'Salin Laporan WA', 2000);
+            }
+        }
+
+        // MODAL BREAKDOWN NPL
+        function openNplModal(caFilter = null) {
+            nplModalCaFilter = caFilter || null;
+            nplModalStatusFilter = 'ALL';
+            nplModalBaseAccounts = nplModalCaFilter
+                ? nplAccounts.filter(a => a.caName === nplModalCaFilter)
+                : [...nplAccounts];
+            setNplModalStatusFilter('ALL');
+            document.getElementById('npl-modal').classList.remove('hidden');
+        }
+
+        function closeNplModal() {
+            document.getElementById('npl-modal').classList.add('hidden');
+        }
+
+        function setNplModalStatusFilter(st) {
+            nplModalStatusFilter = st;
+            ['ALL', 'AC', 'RP'].forEach(code => {
+                const btn = document.getElementById(`npl-status-btn-${code}`);
+                if (btn) btn.className = code === st
+                    ? 'px-2.5 py-0.5 rounded font-bold bg-rose-600 text-white'
+                    : 'px-2.5 py-0.5 rounded font-bold text-slate-400 hover:text-white';
+            });
+            nplModalFilteredAccounts = st === 'ALL'
+                ? [...nplModalBaseAccounts]
+                : nplModalBaseAccounts.filter(a => a.status === st);
+            renderNplModalContent();
+        }
+
+        function renderNplModalContent() {
+            const totalOs = nplModalFilteredAccounts.reduce((sum, a) => sum + (a.outstanding || 0), 0);
+            const subtitle = document.getElementById('npl-modal-subtitle');
+            if (subtitle) {
+                subtitle.textContent = `${nplModalFilteredAccounts.length} Kontrak | Total AF Outstanding: ${formatFullRupiah(totalOs)}`;
+            }
+            const tbody = document.getElementById('npl-modal-body');
+            if (!tbody) return;
+            tbody.innerHTML = nplModalFilteredAccounts.map((a, i) => `
                 <tr class="hover:bg-slate-800/60">
                     <td class="px-3 py-2 font-mono text-slate-400">${i + 1}</td>
                     <td class="px-3 py-2 font-bold ${a.status === 'AC' ? 'text-emerald-400' : 'text-rose-400'}">${a.status}</td>
@@ -2502,8 +2856,10 @@
             const lines = nplModalFilteredAccounts.map((a, i) => `${i + 1}. [${a.status}] ${a.customer} (${a.noKontrak}) - OVD ${a.ovdDays} hr | OS: ${formatFullRupiah(a.outstanding)}`);
             navigator.clipboard.writeText(`*LAPORAN BREAKDOWN NPL (> 90 HARI)*\n\n${lines.join('\n')}`);
             const btn = document.getElementById('btn-copy-npl-text');
-            btn.textContent = 'Tersalin!';
-            setTimeout(() => btn.textContent = 'Salin WA', 2000);
+            if (btn) {
+                btn.textContent = 'Tersalin!';
+                setTimeout(() => btn.textContent = 'Salin WA', 2000);
+            }
         }
 
         function exportNplCSV() {
