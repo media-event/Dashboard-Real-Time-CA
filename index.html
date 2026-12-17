@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Credit Division</title>
+    <title>Dashboard Monitoring Portofolio & AR Credit Analyst</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
@@ -28,7 +28,7 @@
                 </div>
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
-                        <h1 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Dashboard Credit Division &amp; AR</h1>
+                        <h1 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Dashboard Monitoring Portofolio &amp; AR</h1>
                         <span id="active-ca-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
                             <i class="fa-solid fa-users mr-1"></i> Semua CA
                         </span>
@@ -223,11 +223,17 @@
                             <p id="ar60-val" class="text-lg font-bold text-white mt-0.5 font-mono">0 Kr</p>
                             <p id="ar60-pct" class="text-[11px] text-slate-400">0%</p>
                         </div>
-                        <!-- KPI CARD NSA (MENGGANTIKAN WARNING & DILETAKKAN SEBELUM NPL) -->
-                        <div id="kpi-nsa-card" class="bg-blue-950/40 border border-blue-500/50 rounded-xl p-3 shadow-sm" title="Estimasi Net Service Assets (AFOUT × 98% dengan asumsi CKPN 2%)">
-                            <p class="text-[10px] text-blue-300 uppercase font-extrabold flex items-center justify-between gap-1"><span>NSA (Est. 98%)</span><i class="fa-solid fa-shield-halved text-[10px] text-blue-400"></i></p>
+                        <!-- KPI CARD NSA (DENGAN TOMBOL BREAKDOWN SEGMENT) -->
+                        <div id="kpi-nsa-card" onclick="openNsaModal()" class="cursor-pointer bg-blue-950/40 hover:bg-blue-900/50 border border-blue-500/50 rounded-xl p-3 transition shadow-sm group" title="Klik untuk melihat rincian NSA per Segment">
+                            <p class="text-[10px] text-blue-300 uppercase font-extrabold flex items-center justify-between gap-1">
+                                <span>NSA (Est. 98%)</span>
+                                <i class="fa-solid fa-up-right-from-square text-[10px] text-blue-400 group-hover:text-blue-200"></i>
+                            </p>
                             <p id="kpi-nsa-val" class="text-base sm:text-lg font-extrabold text-blue-200 mt-0.5 font-mono truncate">Rp 0</p>
-                            <p id="kpi-nsa-current" class="text-[10px] text-emerald-300 font-mono truncate">0.00% Current</p>
+                            <div class="flex items-center justify-between gap-1 mt-0.5">
+                                <p id="kpi-nsa-current" class="text-[10px] text-emerald-300 font-mono truncate">0.00% Current</p>
+                                <span class="text-[9px] font-bold text-blue-300/90 bg-blue-500/20 px-1.5 py-0.5 rounded border border-blue-400/30 shrink-0">Detail</span>
+                            </div>
                         </div>
                         <div onclick="openNplModal()" class="col-span-2 sm:col-span-1 cursor-pointer bg-rose-950/50 hover:bg-rose-900/60 border border-rose-500/60 rounded-xl p-3 transition group shadow-sm">
                             <p class="text-[10px] text-rose-300 uppercase font-extrabold flex items-center justify-between gap-1"><span>NPL (&gt; 90 Hr)</span><i class="fa-solid fa-up-right-from-square text-[10px] text-rose-300"></i></p>
@@ -708,6 +714,47 @@
         </div>
     </div>
 
+    <!-- MODAL RINGKASAN NSA PER SEGMENT -->
+    <div id="nsa-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-blue-500/50 rounded-2xl max-w-6xl w-full max-h-[90vh] flex flex-col shadow-2xl">
+            <div class="px-5 py-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-blue-950/30 rounded-t-2xl">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-blue-500/20 text-blue-400 rounded-lg border border-blue-500/40 shrink-0"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">Ringkasan NSA per Segment (Est. AFOUT × 98% | Status AC)</h3>
+                        <p id="nsa-modal-subtitle" class="text-xs text-blue-300/90 mt-0.5">Total NSA: Rp 0 | Current (0): 0.00%</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="copyNsaSummary()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5"><i class="fa-regular fa-copy"></i> <span id="btn-copy-nsa-text">Salin WA</span></button>
+                    <button onclick="exportNsaCSV()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5"><i class="fa-solid fa-file-csv"></i> CSV</button>
+                    <button onclick="closeNsaModal()" class="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"><i class="fa-solid fa-xmark text-base"></i></button>
+                </div>
+            </div>
+            <div class="p-5 overflow-y-auto custom-scrollbar flex-grow">
+                <div class="overflow-x-auto border border-slate-800 rounded-xl">
+                    <table class="w-full text-left text-xs text-slate-300">
+                        <thead class="bg-slate-950 text-slate-400 uppercase text-[11px] border-b border-slate-800">
+                            <tr>
+                                <th class="px-3 py-2.5">Segment</th>
+                                <th class="px-3 py-2.5 text-right">1-30 Hari</th>
+                                <th class="px-3 py-2.5 text-right">31-60 Hari</th>
+                                <th class="px-3 py-2.5 text-right">61-90 Hari</th>
+                                <th class="px-3 py-2.5 text-right">91-120 Hari</th>
+                                <th class="px-3 py-2.5 text-right">&gt;120 Hari</th>
+                                <th class="px-3 py-2.5 text-right text-emerald-400">Current (0)</th>
+                                <th class="px-3 py-2.5 text-right text-blue-300">Total NSA</th>
+                                <th class="px-3 py-2.5 text-right">% Kontribusi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="nsa-modal-body" class="divide-y divide-slate-800"></tbody>
+                        <tfoot id="nsa-modal-foot" class="bg-slate-950/90 border-t-2 border-slate-700 font-bold text-xs"></tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         const SPREADSHEET_ID = '1VUCL0zZIhNrc6X3bhWJL_hIDrKnhZXJm38DPCM2YHMU';
         const GID_AR_INFO = '1098227073';
@@ -739,6 +786,8 @@
         let filteredData = [], filteredDataNoStatus = [], filteredCreditRecords = [], filteredCreditRecordsNoStatus = [];
         let warningAccounts = [], modalDisplayAccounts = [];
         let nplAccounts = [], nplModalBaseAccounts = [], nplModalFilteredAccounts = [], nplModalCaFilter = null, nplModalStatusFilter = 'ALL';
+        let nsaSegmentData = [];
+        let nsaGrandTotals = { d1_30: 0, d31_60: 0, d61_90: 0, d91_120: 0, d120plus: 0, current: 0, total: 0 };
 
         let currentProvFilter = 'AC', currentKotaFilter = 'AC', customerViewMode = 'GOOD', supplierViewMode = 'GOOD';
         let top5StatusMode = 'AC', top5SortMode = 'OS', geoSortMode = 'OS';
@@ -1615,14 +1664,48 @@
         function evaluateNsaPortfolio(rows) {
             let totalAcAfOut = 0;
             let currentAcAfOut = 0;
+            const segMap = {};
+            const totals = { d1_30: 0, d31_60: 0, d61_90: 0, d91_120: 0, d120plus: 0, current: 0, total: 0 };
 
             rows.forEach(row => {
                 if (normalizeContractStatus(getFieldValue(row, 'contract_status')) !== 'AC') return;
                 const os = parseCurrencyNumber(getFieldValue(row, 'outstanding'));
                 const ovd = getFieldValue(row, 'ovd_days');
+                const nsa = os * (1 - CKPN_RATE);
+                const seg = getFieldValue(row, 'segment') || 'Tanpa Segment';
+
                 totalAcAfOut += os;
                 if (ovd <= 0) currentAcAfOut += os;
+
+                if (!segMap[seg]) {
+                    segMap[seg] = { segment: seg, d1_30: 0, d31_60: 0, d61_90: 0, d91_120: 0, d120plus: 0, current: 0, total: 0 };
+                }
+
+                if (ovd <= 0) {
+                    segMap[seg].current += nsa;
+                    totals.current += nsa;
+                } else if (ovd <= 30) {
+                    segMap[seg].d1_30 += nsa;
+                    totals.d1_30 += nsa;
+                } else if (ovd <= 60) {
+                    segMap[seg].d31_60 += nsa;
+                    totals.d31_60 += nsa;
+                } else if (ovd <= 90) {
+                    segMap[seg].d61_90 += nsa;
+                    totals.d61_90 += nsa;
+                } else if (ovd <= 120) {
+                    segMap[seg].d91_120 += nsa;
+                    totals.d91_120 += nsa;
+                } else {
+                    segMap[seg].d120plus += nsa;
+                    totals.d120plus += nsa;
+                }
+                segMap[seg].total += nsa;
+                totals.total += nsa;
             });
+
+            nsaSegmentData = Object.values(segMap).sort((a, b) => b.total - a.total);
+            nsaGrandTotals = totals;
 
             const totalNsa = totalAcAfOut * (1 - CKPN_RATE);
             const currentPct = totalAcAfOut > 0 ? (currentAcAfOut / totalAcAfOut) * 100 : 0;
@@ -1633,7 +1716,96 @@
 
             if (nsaValEl) nsaValEl.textContent = formatCompactRupiah(totalNsa);
             if (nsaCurrEl) nsaCurrEl.textContent = `${currentPct.toFixed(2)}% Current`;
-            if (nsaCardEl) nsaCardEl.title = `Estimasi NSA (AFOUT × 98%): ${formatFullRupiah(totalNsa)} | Current: ${currentPct.toFixed(2)}%`;
+            if (nsaCardEl) nsaCardEl.title = `Estimasi NSA (AFOUT × 98%): ${formatFullRupiah(totalNsa)} | Current: ${currentPct.toFixed(2)}% (Klik untuk detail Segment)`;
+        }
+
+        function openNsaModal() {
+            renderNsaModalContent();
+            document.getElementById('nsa-modal').classList.remove('hidden');
+        }
+
+        function closeNsaModal() {
+            document.getElementById('nsa-modal').classList.add('hidden');
+        }
+
+        function renderNsaModalContent() {
+            const t = nsaGrandTotals;
+            const pct = (val) => t.total > 0 ? ((val / t.total) * 100).toFixed(2) + '%' : '0.00%';
+            const fmt = (val) => val > 0 ? formatFullRupiah(val) : '-';
+
+            document.getElementById('nsa-modal-subtitle').textContent = `Total NSA: ${formatFullRupiah(t.total)} | Current (0): ${pct(t.current)}`;
+
+            const tbody = document.getElementById('nsa-modal-body');
+            tbody.innerHTML = nsaSegmentData.map(d => `
+                <tr class="hover:bg-slate-800/60 transition">
+                    <td class="px-3 py-2.5 font-semibold text-slate-200 whitespace-nowrap">${escapeHtml(d.segment)}</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-slate-300">${fmt(d.d1_30)}</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-slate-300">${fmt(d.d31_60)}</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-slate-300">${fmt(d.d61_90)}</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-rose-300">${fmt(d.d91_120)}</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-rose-400">${fmt(d.d120plus)}</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-emerald-300">${fmt(d.current)}</td>
+                    <td class="px-3 py-2.5 text-right font-mono font-bold text-blue-200">${formatFullRupiah(d.total)}</td>
+                    <td class="px-3 py-2.5 text-right font-mono font-bold text-cyan-300">${pct(d.total)}</td>
+                </tr>`
+            ).join('') || '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-500 italic">Tidak ada data NSA pada filter aktif</td></tr>';
+
+            const tfoot = document.getElementById('nsa-modal-foot');
+            tfoot.innerHTML = `
+                <tr class="text-white">
+                    <td class="px-3 py-2.5 uppercase">Total</td>
+                    <td class="px-3 py-2.5 text-right font-mono">${formatFullRupiah(t.d1_30)}</td>
+                    <td class="px-3 py-2.5 text-right font-mono">${formatFullRupiah(t.d31_60)}</td>
+                    <td class="px-3 py-2.5 text-right font-mono">${formatFullRupiah(t.d61_90)}</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-rose-300">${formatFullRupiah(t.d91_120)}</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-rose-400">${formatFullRupiah(t.d120plus)}</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-emerald-300">${formatFullRupiah(t.current)}</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-blue-300">${formatFullRupiah(t.total)}</td>
+                    <td class="px-3 py-2.5 text-right font-mono text-cyan-300">${t.total > 0 ? '100.00%' : '0.00%'}</td>
+                </tr>
+                <tr class="text-amber-300 bg-slate-900/90 border-t border-slate-800">
+                    <td class="px-3 py-2 uppercase">Percentage</td>
+                    <td class="px-3 py-2 text-right font-mono">${pct(t.d1_30)}</td>
+                    <td class="px-3 py-2 text-right font-mono">${pct(t.d31_60)}</td>
+                    <td class="px-3 py-2 text-right font-mono">${pct(t.d61_90)}</td>
+                    <td class="px-3 py-2 text-right font-mono">${pct(t.d91_120)}</td>
+                    <td class="px-3 py-2 text-right font-mono">${pct(t.d120plus)}</td>
+                    <td class="px-3 py-2 text-right font-mono text-emerald-300">${pct(t.current)}</td>
+                    <td class="px-3 py-2 text-right font-mono">100.00%</td>
+                    <td class="px-3 py-2 text-right font-mono">-</td>
+                </tr>`;
+        }
+
+        function copyNsaSummary() {
+            const t = nsaGrandTotals;
+            const pct = (val) => t.total > 0 ? ((val / t.total) * 100).toFixed(2) + '%' : '0.00%';
+            const lines = nsaSegmentData.map((d, i) => `${i + 1}. ${d.segment}: ${formatFullRupiah(d.total)} (${pct(d.total)}) | Current: ${formatFullRupiah(d.current)}`);
+            const text = `*RINGKASAN NSA PER SEGMENT (EST. 98%)*\nTotal NSA: ${formatFullRupiah(t.total)} | Current: ${pct(t.current)}\n\n${lines.join('\n')}`;
+            navigator.clipboard.writeText(text);
+            const btn = document.getElementById('btn-copy-nsa-text');
+            btn.textContent = 'Tersalin!';
+            setTimeout(() => btn.textContent = 'Salin WA', 2000);
+        }
+
+        function exportNsaCSV() {
+            const t = nsaGrandTotals;
+            const pct = (val) => t.total > 0 ? ((val / t.total) * 100).toFixed(2) + '%' : '0.00%';
+            const headers = ['Segment', '1-30 Hari', '31-60 Hari', '61-90 Hari', '91-120 Hari', '>120 Hari', 'Current (0)', 'Total NSA', '% Kontribusi'];
+            const rows = nsaSegmentData.map(d => [
+                d.segment, Math.round(d.d1_30), Math.round(d.d31_60), Math.round(d.d61_90),
+                Math.round(d.d91_120), Math.round(d.d120plus), Math.round(d.current), Math.round(d.total), pct(d.total)
+            ]);
+            rows.push(['Total', Math.round(t.d1_30), Math.round(t.d31_60), Math.round(t.d61_90), Math.round(t.d91_120), Math.round(t.d120plus), Math.round(t.current), Math.round(t.total), '100.00%']);
+            rows.push(['Percentage', pct(t.d1_30), pct(t.d31_60), pct(t.d61_90), pct(t.d91_120), pct(t.d120plus), pct(t.current), '100.00%', '-']);
+
+            const csv = Papa.unparse({ fields: headers, data: rows });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Ringkasan_NSA_Segment_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
         }
 
         function evaluateNplPortfolio(rows) {
