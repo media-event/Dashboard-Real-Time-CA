@@ -721,11 +721,15 @@
                 <div class="flex items-center gap-3">
                     <div class="p-2.5 bg-blue-500/20 text-blue-400 rounded-lg border border-blue-500/40 shrink-0"><i class="fa-solid fa-shield-halved"></i></div>
                     <div>
-                        <h3 class="text-base font-bold text-white">Ringkasan NSA per Segment (Est. AFOUT × 98% | Status AC)</h3>
+                        <h3 id="nsa-modal-title" class="text-base font-bold text-white">Ringkasan NSA per Segment (Est. AFOUT × 98% | Status AC)</h3>
                         <p id="nsa-modal-subtitle" class="text-xs text-blue-300/90 mt-0.5">Total NSA: Rp 0 | Current (0): 0.00%</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 flex-wrap">
+                    <div class="flex items-center bg-slate-950 p-1 rounded-lg border border-slate-700 text-[11px]">
+                        <button onclick="setNsaModalMode('AC')" id="nsa-mode-btn-AC" class="px-2.5 py-0.5 rounded font-bold bg-blue-600 text-white transition">AC Saja</button>
+                        <button onclick="setNsaModalMode('AC_RP')" id="nsa-mode-btn-AC_RP" class="px-2.5 py-0.5 rounded font-bold text-slate-400 hover:text-white transition">AC + RP</button>
+                    </div>
                     <button onclick="copyNsaSummary()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5"><i class="fa-regular fa-copy"></i> <span id="btn-copy-nsa-text">Salin WA</span></button>
                     <button onclick="exportNsaCSV()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5"><i class="fa-solid fa-file-csv"></i> CSV</button>
                     <button onclick="closeNsaModal()" class="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"><i class="fa-solid fa-xmark text-base"></i></button>
@@ -786,6 +790,11 @@
         let filteredData = [], filteredDataNoStatus = [], filteredCreditRecords = [], filteredCreditRecordsNoStatus = [];
         let warningAccounts = [], modalDisplayAccounts = [];
         let nplAccounts = [], nplModalBaseAccounts = [], nplModalFilteredAccounts = [], nplModalCaFilter = null, nplModalStatusFilter = 'ALL';
+        let nsaModalMode = 'AC';
+        let nsaDatasets = {
+            AC: { segmentData: [], totals: { d1_30: 0, d31_60: 0, d61_90: 0, d91_120: 0, d120plus: 0, current: 0, total: 0 } },
+            AC_RP: { segmentData: [], totals: { d1_30: 0, d31_60: 0, d61_90: 0, d91_120: 0, d120plus: 0, current: 0, total: 0 } }
+        };
         let nsaSegmentData = [];
         let nsaGrandTotals = { d1_30: 0, d31_60: 0, d61_90: 0, d91_120: 0, d120plus: 0, current: 0, total: 0 };
 
@@ -1661,21 +1670,18 @@
             document.getElementById('ew-summary-text').innerHTML = `Terdapat <strong class="text-amber-300">${warningAccounts.length} kontrak aktif</strong> (${formatFullRupiah(totalOs)}) di rentang <strong class="text-white">OVD 20–29 hari</strong>: ${sample}${warningAccounts.length > 3 ? ', dll.' : '.'}`;
         }
 
-        function evaluateNsaPortfolio(rows) {
-            let totalAcAfOut = 0;
-            let currentAcAfOut = 0;
+        function buildNsaDataset(rows, allowedStatuses) {
             const segMap = {};
             const totals = { d1_30: 0, d31_60: 0, d61_90: 0, d91_120: 0, d120plus: 0, current: 0, total: 0 };
 
             rows.forEach(row => {
-                if (normalizeContractStatus(getFieldValue(row, 'contract_status')) !== 'AC') return;
+                const st = normalizeContractStatus(getFieldValue(row, 'contract_status'));
+                if (!allowedStatuses.includes(st)) return;
+
                 const os = parseCurrencyNumber(getFieldValue(row, 'outstanding'));
                 const ovd = getFieldValue(row, 'ovd_days');
                 const nsa = os * (1 - CKPN_RATE);
                 const seg = getFieldValue(row, 'segment') || 'Tanpa Segment';
-
-                totalAcAfOut += os;
-                if (ovd <= 0) currentAcAfOut += os;
 
                 if (!segMap[seg]) {
                     segMap[seg] = { segment: seg, d1_30: 0, d31_60: 0, d61_90: 0, d91_120: 0, d120plus: 0, current: 0, total: 0 };
@@ -1704,23 +1710,55 @@
                 totals.total += nsa;
             });
 
-            nsaSegmentData = Object.values(segMap).sort((a, b) => b.total - a.total);
-            nsaGrandTotals = totals;
+            return {
+                segmentData: Object.values(segMap).sort((a, b) => b.total - a.total),
+                totals
+            };
+        }
 
-            const totalNsa = totalAcAfOut * (1 - CKPN_RATE);
-            const currentPct = totalAcAfOut > 0 ? (currentAcAfOut / totalAcAfOut) * 100 : 0;
+        function evaluateNsaPortfolio(rows) {
+            nsaDatasets.AC = buildNsaDataset(rows, ['AC']);
+            nsaDatasets.AC_RP = buildNsaDataset(rows, ['AC', 'RP']);
+
+            const activeSet = nsaDatasets[nsaModalMode] || nsaDatasets.AC;
+            nsaSegmentData = activeSet.segmentData;
+            nsaGrandTotals = activeSet.totals;
+
+            const acTotals = nsaDatasets.AC.totals;
+            const currentPct = acTotals.total > 0 ? (acTotals.current / acTotals.total) * 100 : 0;
 
             const nsaValEl = document.getElementById('kpi-nsa-val');
             const nsaCurrEl = document.getElementById('kpi-nsa-current');
             const nsaCardEl = document.getElementById('kpi-nsa-card');
 
-            if (nsaValEl) nsaValEl.textContent = formatCompactRupiah(totalNsa);
+            if (nsaValEl) nsaValEl.textContent = formatCompactRupiah(acTotals.total);
             if (nsaCurrEl) nsaCurrEl.textContent = `${currentPct.toFixed(2)}% Current`;
-            if (nsaCardEl) nsaCardEl.title = `Estimasi NSA (AFOUT × 98%): ${formatFullRupiah(totalNsa)} | Current: ${currentPct.toFixed(2)}% (Klik untuk detail Segment)`;
+            if (nsaCardEl) nsaCardEl.title = `Estimasi NSA (AFOUT × 98%): ${formatFullRupiah(acTotals.total)} | Current: ${currentPct.toFixed(2)}% (Klik untuk detail Segment)`;
+        }
+
+        function setNsaModalMode(mode) {
+            nsaModalMode = mode === 'AC_RP' ? 'AC_RP' : 'AC';
+            const btnAc = document.getElementById('nsa-mode-btn-AC');
+            const btnAcRp = document.getElementById('nsa-mode-btn-AC_RP');
+            if (btnAc) {
+                btnAc.className = nsaModalMode === 'AC'
+                    ? 'px-2.5 py-0.5 rounded font-bold bg-blue-600 text-white transition'
+                    : 'px-2.5 py-0.5 rounded font-bold text-slate-400 hover:text-white transition';
+            }
+            if (btnAcRp) {
+                btnAcRp.className = nsaModalMode === 'AC_RP'
+                    ? 'px-2.5 py-0.5 rounded font-bold bg-blue-600 text-white transition'
+                    : 'px-2.5 py-0.5 rounded font-bold text-slate-400 hover:text-white transition';
+            }
+
+            const activeSet = nsaDatasets[nsaModalMode];
+            nsaSegmentData = activeSet.segmentData;
+            nsaGrandTotals = activeSet.totals;
+            renderNsaModalContent();
         }
 
         function openNsaModal() {
-            renderNsaModalContent();
+            setNsaModalMode(nsaModalMode);
             document.getElementById('nsa-modal').classList.remove('hidden');
         }
 
@@ -1732,8 +1770,12 @@
             const t = nsaGrandTotals;
             const pct = (val) => t.total > 0 ? ((val / t.total) * 100).toFixed(2) + '%' : '0.00%';
             const fmt = (val) => val > 0 ? formatFullRupiah(val) : '-';
+            const modeLabel = nsaModalMode === 'AC_RP' ? 'Status AC + RP' : 'Status AC';
 
-            document.getElementById('nsa-modal-subtitle').textContent = `Total NSA: ${formatFullRupiah(t.total)} | Current (0): ${pct(t.current)}`;
+            const titleEl = document.getElementById('nsa-modal-title');
+            if (titleEl) titleEl.textContent = `Ringkasan NSA per Segment (Est. AFOUT × 98% | ${modeLabel})`;
+
+            document.getElementById('nsa-modal-subtitle').textContent = `Mode: ${modeLabel} | Total NSA: ${formatFullRupiah(t.total)} | Current (0): ${pct(t.current)}`;
 
             const tbody = document.getElementById('nsa-modal-body');
             tbody.innerHTML = nsaSegmentData.map(d => `
@@ -1779,8 +1821,9 @@
         function copyNsaSummary() {
             const t = nsaGrandTotals;
             const pct = (val) => t.total > 0 ? ((val / t.total) * 100).toFixed(2) + '%' : '0.00%';
+            const modeLabel = nsaModalMode === 'AC_RP' ? 'AC + RP' : 'AC Saja';
             const lines = nsaSegmentData.map((d, i) => `${i + 1}. ${d.segment}: ${formatFullRupiah(d.total)} (${pct(d.total)}) | Current: ${formatFullRupiah(d.current)}`);
-            const text = `*RINGKASAN NSA PER SEGMENT (EST. 98%)*\nTotal NSA: ${formatFullRupiah(t.total)} | Current: ${pct(t.current)}\n\n${lines.join('\n')}`;
+            const text = `*RINGKASAN NSA PER SEGMENT (EST. 98% | ${modeLabel})*\nTotal NSA: ${formatFullRupiah(t.total)} | Current: ${pct(t.current)}\n\n${lines.join('\n')}`;
             navigator.clipboard.writeText(text);
             const btn = document.getElementById('btn-copy-nsa-text');
             btn.textContent = 'Tersalin!';
@@ -1790,6 +1833,7 @@
         function exportNsaCSV() {
             const t = nsaGrandTotals;
             const pct = (val) => t.total > 0 ? ((val / t.total) * 100).toFixed(2) + '%' : '0.00%';
+            const suffix = nsaModalMode === 'AC_RP' ? 'AC_RP' : 'AC';
             const headers = ['Segment', '1-30 Hari', '31-60 Hari', '61-90 Hari', '91-120 Hari', '>120 Hari', 'Current (0)', 'Total NSA', '% Kontribusi'];
             const rows = nsaSegmentData.map(d => [
                 d.segment, Math.round(d.d1_30), Math.round(d.d31_60), Math.round(d.d61_90),
@@ -1803,7 +1847,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Ringkasan_NSA_Segment_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.download = `Ringkasan_NSA_Segment_${suffix}_${new Date().toISOString().slice(0, 10)}.csv`;
             a.click();
             URL.revokeObjectURL(url);
         }
