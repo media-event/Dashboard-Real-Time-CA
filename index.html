@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Monitoring Portofolio & AR Credit Analyst</title>
+    <title>Dashboard Credit Division</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
@@ -28,7 +28,7 @@
                 </div>
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
-                        <h1 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Dashboard Monitoring Portofolio &amp; AR</h1>
+                        <h1 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Dashboard Credit Division &amp; AR</h1>
                         <span id="active-ca-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
                             <i class="fa-solid fa-users mr-1"></i> Semua CA
                         </span>
@@ -213,11 +213,6 @@
                             <p id="ar7-val" class="text-lg font-bold text-white mt-0.5 font-mono">0 Kr</p>
                             <p id="ar7-pct" class="text-[11px] text-slate-400">0%</p>
                         </div>
-                        <div onclick="openReminderModal()" class="cursor-pointer bg-orange-950/40 hover:bg-orange-950/60 border border-orange-500/40 rounded-xl p-3 transition">
-                            <p class="text-[10px] text-orange-400 uppercase font-semibold flex items-center justify-between"><span>Warn 20–29 Hr</span><i class="fa-solid fa-bell text-[10px]"></i></p>
-                            <p id="ar20-val" class="text-lg font-bold text-orange-300 mt-0.5 font-mono">0 Kr</p>
-                            <p id="ar20-os" class="text-[10px] text-orange-200/80 font-mono truncate">Rp 0</p>
-                        </div>
                         <div class="bg-slate-900/80 border border-rose-500/30 rounded-xl p-3">
                             <p class="text-[10px] text-rose-400 uppercase font-semibold">AR &gt; 30 Hari</p>
                             <p id="ar30-val" class="text-lg font-bold text-white mt-0.5 font-mono">0 Kr</p>
@@ -227,6 +222,12 @@
                             <p class="text-[10px] text-red-400 uppercase font-semibold">AR &gt; 60 Hari</p>
                             <p id="ar60-val" class="text-lg font-bold text-white mt-0.5 font-mono">0 Kr</p>
                             <p id="ar60-pct" class="text-[11px] text-slate-400">0%</p>
+                        </div>
+                        <!-- KPI CARD NSA (MENGGANTIKAN WARNING & DILETAKKAN SEBELUM NPL) -->
+                        <div id="kpi-nsa-card" class="bg-blue-950/40 border border-blue-500/50 rounded-xl p-3 shadow-sm" title="Estimasi Net Service Assets (AFOUT × 98% dengan asumsi CKPN 2%)">
+                            <p class="text-[10px] text-blue-300 uppercase font-extrabold flex items-center justify-between gap-1"><span>NSA (Est. 98%)</span><i class="fa-solid fa-shield-halved text-[10px] text-blue-400"></i></p>
+                            <p id="kpi-nsa-val" class="text-base sm:text-lg font-extrabold text-blue-200 mt-0.5 font-mono truncate">Rp 0</p>
+                            <p id="kpi-nsa-current" class="text-[10px] text-emerald-300 font-mono truncate">0.00% Current</p>
                         </div>
                         <div onclick="openNplModal()" class="col-span-2 sm:col-span-1 cursor-pointer bg-rose-950/50 hover:bg-rose-900/60 border border-rose-500/60 rounded-xl p-3 transition group shadow-sm">
                             <p class="text-[10px] text-rose-300 uppercase font-extrabold flex items-center justify-between gap-1"><span>NPL (&gt; 90 Hr)</span><i class="fa-solid fa-up-right-from-square text-[10px] text-rose-300"></i></p>
@@ -712,6 +713,7 @@
         const GID_AR_INFO = '1098227073';
         const CANDIDATE_CREDIT_SHEETS = ['DATA CREDIT', 'DATA CREDIT ', 'Data Credit', 'DATA_CREDIT', 'Database Bowheer', 'BOWHEER'];
         const CANDIDATE_CREDIT_GIDS = ['0', '1', '2', '3', '4', '5'];
+        const CKPN_RATE = 0.02;
 
         const ENTITY_ALIAS_RULES = [
             { pattern: /\b(TSHINGSHAN|TSINGSHAN|TSINGHAN|QINGSHAN)\b/i, canonical: 'Tsingshan Group' },
@@ -1549,6 +1551,7 @@
             filteredCreditRecords = filteredCreditRecordsNoStatus.filter(rec => !fStatus || rec.status === fStatus);
 
             evaluateEarlyWarning(filteredDataNoStatus);
+            evaluateNsaPortfolio(filteredDataNoStatus);
             evaluateNplPortfolio(filteredDataNoStatus);
             updateAllKPIs();
             updateCaSummaryKpis();
@@ -1588,8 +1591,10 @@
             const totalOs = warningAccounts.reduce((acc, x) => acc + x.outstanding, 0);
             const exact20 = warningAccounts.filter(x => x.ovdDays === 20).length;
 
-            document.getElementById('ar20-val').textContent = `${warningAccounts.length} Kr`;
-            document.getElementById('ar20-os').textContent = formatCompactRupiah(totalOs);
+            const ar20ValEl = document.getElementById('ar20-val');
+            const ar20OsEl = document.getElementById('ar20-os');
+            if (ar20ValEl) ar20ValEl.textContent = `${warningAccounts.length} Kr`;
+            if (ar20OsEl) ar20OsEl.textContent = formatCompactRupiah(totalOs);
 
             if (warningAccounts.length === 0) {
                 banner.classList.add('hidden');
@@ -1605,6 +1610,30 @@
 
             const sample = warningAccounts.slice(0, 3).map(x => `<strong class="text-white">${escapeHtml(x.customer)}</strong> (${x.ovdDays} hr)`).join(', ');
             document.getElementById('ew-summary-text').innerHTML = `Terdapat <strong class="text-amber-300">${warningAccounts.length} kontrak aktif</strong> (${formatFullRupiah(totalOs)}) di rentang <strong class="text-white">OVD 20–29 hari</strong>: ${sample}${warningAccounts.length > 3 ? ', dll.' : '.'}`;
+        }
+
+        function evaluateNsaPortfolio(rows) {
+            let totalAcAfOut = 0;
+            let currentAcAfOut = 0;
+
+            rows.forEach(row => {
+                if (normalizeContractStatus(getFieldValue(row, 'contract_status')) !== 'AC') return;
+                const os = parseCurrencyNumber(getFieldValue(row, 'outstanding'));
+                const ovd = getFieldValue(row, 'ovd_days');
+                totalAcAfOut += os;
+                if (ovd <= 0) currentAcAfOut += os;
+            });
+
+            const totalNsa = totalAcAfOut * (1 - CKPN_RATE);
+            const currentPct = totalAcAfOut > 0 ? (currentAcAfOut / totalAcAfOut) * 100 : 0;
+
+            const nsaValEl = document.getElementById('kpi-nsa-val');
+            const nsaCurrEl = document.getElementById('kpi-nsa-current');
+            const nsaCardEl = document.getElementById('kpi-nsa-card');
+
+            if (nsaValEl) nsaValEl.textContent = formatCompactRupiah(totalNsa);
+            if (nsaCurrEl) nsaCurrEl.textContent = `${currentPct.toFixed(2)}% Current`;
+            if (nsaCardEl) nsaCardEl.title = `Estimasi NSA (AFOUT × 98%): ${formatFullRupiah(totalNsa)} | Current: ${currentPct.toFixed(2)}%`;
         }
 
         function evaluateNplPortfolio(rows) {
