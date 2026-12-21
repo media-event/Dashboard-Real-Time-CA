@@ -175,7 +175,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                     <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-amber-400"></i> Monitoring Aging AR &amp; Performa Akun</h2>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Klik kartu <strong>AR &gt; 7</strong>, <strong>AR &gt; 30</strong>, <strong>AR &gt; 60</strong>, <strong>NSA</strong>, atau <strong>NPL</strong> untuk melihat rincian kontrak.</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Bucket eksklusif: klik kartu <strong>AR 8–30</strong>, <strong>AR 31–60</strong>, <strong>AR &gt; 60</strong>, <strong>NSA</strong>, atau <strong>NPL</strong> untuk melihat rincian kontrak.</p>
                 </div>
                 <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-700 text-[11px] gap-0.5">
                     <button id="ar-btn-ALL" onclick="setGlobalStatusFilter('')" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-white">ALL</button>
@@ -187,13 +187,13 @@
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                <div onclick="openAgingModal(7)" class="cursor-pointer bg-slate-900/80 hover:bg-yellow-950/40 border border-yellow-500/30 hover:border-yellow-400/60 rounded-xl p-3 transition group shadow-sm" title="Klik untuk melihat rincian kontrak AR > 7 Hari">
-                    <p class="text-[10px] text-yellow-400 uppercase font-semibold flex items-center justify-between gap-1"><span>AR &gt; 7 Hari</span><i class="fa-solid fa-up-right-from-square text-[9px] text-yellow-400/70 group-hover:text-yellow-300"></i></p>
+                <div onclick="openAgingModal(7)" class="cursor-pointer bg-slate-900/80 hover:bg-yellow-950/40 border border-yellow-500/30 hover:border-yellow-400/60 rounded-xl p-3 transition group shadow-sm" title="Klik untuk melihat rincian kontrak AR 8–30 Hari">
+                    <p class="text-[10px] text-yellow-400 uppercase font-semibold flex items-center justify-between gap-1"><span>AR 8–30 Hari</span><i class="fa-solid fa-up-right-from-square text-[9px] text-yellow-400/70 group-hover:text-yellow-300"></i></p>
                     <p id="ar7-val" class="text-lg font-bold text-white mt-0.5 font-mono">0 Kr</p>
                     <div class="flex items-center justify-between gap-1 mt-0.5"><p id="ar7-pct" class="text-[11px] text-slate-400">0%</p><span class="text-[9px] font-bold text-yellow-300/90 bg-yellow-500/10 px-1.5 py-0.5 rounded border border-yellow-500/20">Detail</span></div>
                 </div>
-                <div onclick="openAgingModal(30)" class="cursor-pointer bg-slate-900/80 hover:bg-rose-950/40 border border-rose-500/30 hover:border-rose-400/60 rounded-xl p-3 transition group shadow-sm" title="Klik untuk melihat rincian kontrak AR > 30 Hari">
-                    <p class="text-[10px] text-rose-400 uppercase font-semibold flex items-center justify-between gap-1"><span>AR &gt; 30 Hari</span><i class="fa-solid fa-up-right-from-square text-[9px] text-rose-400/70 group-hover:text-rose-300"></i></p>
+                <div onclick="openAgingModal(30)" class="cursor-pointer bg-slate-900/80 hover:bg-rose-950/40 border border-rose-500/30 hover:border-rose-400/60 rounded-xl p-3 transition group shadow-sm" title="Klik untuk melihat rincian kontrak AR 31–60 Hari">
+                    <p class="text-[10px] text-rose-400 uppercase font-semibold flex items-center justify-between gap-1"><span>AR 31–60 Hari</span><i class="fa-solid fa-up-right-from-square text-[9px] text-rose-400/70 group-hover:text-rose-300"></i></p>
                     <p id="ar30-val" class="text-lg font-bold text-white mt-0.5 font-mono">0 Kr</p>
                     <div class="flex items-center justify-between gap-1 mt-0.5"><p id="ar30-pct" class="text-[11px] text-slate-400">0%</p><span class="text-[9px] font-bold text-rose-300/90 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20">Detail</span></div>
                 </div>
@@ -485,7 +485,7 @@
         </div>
     </div>
 
-    <!-- MODAL BREAKDOWN AGING AR (>7, >30, >60 HARI) -->
+    <!-- MODAL BREAKDOWN AGING AR (8–30, 31–60, >60 HARI) -->
     <div id="aging-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div id="aging-modal-box" class="bg-slate-900 border border-yellow-500/50 rounded-2xl max-w-6xl w-full max-h-[90vh] flex flex-col shadow-2xl">
             <div id="aging-modal-header" class="px-5 py-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-yellow-950/30 rounded-t-2xl">
@@ -668,9 +668,10 @@ function getFieldValue(row,f){
   if(f==='ovd_days'){const k=keys.find(x=>/^OVD_DAYS$|^OVD DAYS$/i.test(x.trim()))||keys[24];return k?parseNumberOnly(row[k]):0;}
   if(f==='max_ovd'){const k=keys.find(x=>/^MAX_OVD$|^MAX OVD$/i.test(x.trim()))||keys[25];return k?parseNumberOnly(row[k]):0;}
   if(f==='tot_ovd'){const k=keys.find(x=>/^TOT_OVD$|^TOT OVD$/i.test(x.trim()))||keys[26];return k?parseNumberOnly(row[k]):0;}
-  if(f==='ar7')return getFieldValue(row,'ovd_days')>7?1:0;
-  if(f==='ar30')return getFieldValue(row,'ovd_days')>30?1:0;
-  if(f==='ar60')return getFieldValue(row,'ovd_days')>60?1:0;
+  // FIX: Bucket eksklusif AR Aging (8–30, 31–60, >60 hari)
+  if(f==='ar7'){const ov=getFieldValue(row,'ovd_days');return(ov>7&&ov<=30)?1:0;}
+  if(f==='ar30'){const ov=getFieldValue(row,'ovd_days');return(ov>30&&ov<=60)?1:0;}
+  if(f==='ar60'){const ov=getFieldValue(row,'ovd_days');return ov>60?1:0;}
   if(f==='ar90')return getFieldValue(row,'ovd_days')>90?1:0;
   if(f==='contract_status'){
     const ck=keys.find(x=>/^CONTRACT_STATUS$|^CONTRACT STATUS$/i.test(x.trim()));if(ck&&row[ck]&&String(row[ck]).trim()!=='')return String(row[ck]).trim();
@@ -681,6 +682,13 @@ function getFieldValue(row,f){
   if(f==='outstanding'){const k=keys.find(x=>/^AFOUT$|^AF_OUTSTANDING$|^AF Outstanding$|^OUTSTANDING$/i.test(x.trim()))||keys[14];return k&&row[k]?String(row[k]).trim():'0';}
   if(f==='contract_date'){const k=keys.find(x=>/^TGL_BOOKING$|^CONTRACT_DATE$|Tanggal Booking/i.test(x.trim()))||keys[18]||keys[17];return k&&row[k]?String(row[k]).trim():'';}
   return'';
+}
+
+function getAgingBucketLabel(thDays){
+  if(thDays===7)return'8–30 Hari';
+  if(thDays===30)return'31–60 Hari';
+  if(thDays===60)return'> 60 Hari';
+  return`> ${thDays} Hari`;
 }
 
 function isValidCreditMatrix(m){if(!m||m.length<2)return false;const s=m.slice(0,8).map(r=>r.join('|')).join(' ').toUpperCase();return(s.includes('OWNER')||s.includes('BOWHEE')||s.includes('SEGMENT'))&&(s.includes('KONTRAK')||s.includes('AGREE')||m.length>30);}
@@ -1019,24 +1027,32 @@ function renderTable(){
 
 function openAgingModal(thDays){
   agingModalThreshold=thDays;
-  agingModalAccounts=filteredData.filter(r=>getFieldValue(r,'ovd_days')>thDays).map(r=>({status:normalizeContractStatus(getFieldValue(r,'contract_status')),caName:getFieldValue(r,'ca_name'),noKontrak:getFieldValue(r,'no_kontrak')||'-',customer:getFieldValue(r,'customer')||'Unknown',brand:getFieldValue(r,'brand_unit')||'-',ovdDays:getFieldValue(r,'ovd_days'),maxOvd:getFieldValue(r,'max_ovd'),afKontrak:parseCurrencyNumber(getFieldValue(r,'af_kontrak')),outstanding:parseCurrencyNumber(getFieldValue(r,'outstanding')),owner:getFieldValue(r,'group_owner')||'-'})).sort((a,b)=>(b.ovdDays-a.ovdDays)||(b.outstanding-a.outstanding));
+  const bucketLabel=getAgingBucketLabel(thDays);
+  // FIX: Filter bucket eksklusif (8–30, 31–60, >60 hari)
+  agingModalAccounts=filteredData.filter(r=>{
+    const ov=getFieldValue(r,'ovd_days');
+    if(thDays===7)return ov>7&&ov<=30;
+    if(thDays===30)return ov>30&&ov<=60;
+    if(thDays===60)return ov>60;
+    return ov>thDays;
+  }).map(r=>({status:normalizeContractStatus(getFieldValue(r,'contract_status')),caName:getFieldValue(r,'ca_name'),noKontrak:getFieldValue(r,'no_kontrak')||'-',customer:getFieldValue(r,'customer')||'Unknown',brand:getFieldValue(r,'brand_unit')||'-',ovdDays:getFieldValue(r,'ovd_days'),maxOvd:getFieldValue(r,'max_ovd'),afKontrak:parseCurrencyNumber(getFieldValue(r,'af_kontrak')),outstanding:parseCurrencyNumber(getFieldValue(r,'outstanding')),owner:getFieldValue(r,'group_owner')||'-'})).sort((a,b)=>(b.ovdDays-a.ovdDays)||(b.outstanding-a.outstanding));
   const tm={7:{bd:'border-yellow-500/50',bg:'bg-yellow-950/30',ic:'bg-yellow-500/20 text-yellow-400 border-yellow-500/40',tx:'text-yellow-300',cb:'border-yellow-500/30',ov:'text-yellow-300'},30:{bd:'border-rose-500/50',bg:'bg-rose-950/30',ic:'bg-rose-500/20 text-rose-400 border-rose-500/40',tx:'text-rose-300',cb:'border-rose-500/30',ov:'text-orange-400'},60:{bd:'border-red-500/60',bg:'bg-red-950/40',ic:'bg-red-500/20 text-red-400 border-red-500/40',tx:'text-red-300',cb:'border-red-500/40',ov:'text-red-400'}};
   const th=tm[thDays]||tm[7],totOs=agingModalAccounts.reduce((s,a)=>s+a.outstanding,0);
   document.getElementById('aging-modal-box').className=`bg-slate-900 border ${th.bd} rounded-2xl max-w-6xl w-full max-h-[90vh] flex flex-col shadow-2xl`;
   document.getElementById('aging-modal-header').className=`px-5 py-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${th.bg} rounded-t-2xl`;
   document.getElementById('aging-modal-icon-wrap').className=`p-2.5 rounded-lg border shrink-0 ${th.ic}`;
-  document.getElementById('aging-modal-title').textContent=`Breakdown Aging AR > ${thDays} Hari`;
+  document.getElementById('aging-modal-title').textContent=`Breakdown Aging AR ${bucketLabel}`;
   document.getElementById('aging-modal-subtitle').className=`text-xs ${th.tx} mt-0.5`;
   document.getElementById('aging-modal-subtitle').textContent=`${agingModalAccounts.length} Kontrak | Total AF Outstanding: ${formatFullRupiah(totOs)}`;
   document.getElementById('aging-summary-label').className=`text-[10px] font-bold uppercase tracking-wider ${th.tx} mb-2`;
   const cm={};agingModalAccounts.forEach(a=>{if(!cm[a.customer])cm[a.customer]={c:0,os:0,m:0};cm[a.customer].c++;cm[a.customer].os+=a.outstanding;if(a.ovdDays>cm[a.customer].m)cm[a.customer].m=a.ovdDays;});
   document.getElementById('aging-customer-summary').innerHTML=Object.entries(cm).sort((a,b)=>b[1].os-a[1].os).map(([c,d])=>`<div class="bg-slate-900 border ${th.cb} rounded-lg px-3 py-2 flex justify-between gap-2"><div class="min-w-0"><p class="font-bold text-slate-200 text-xs truncate">${escapeHtml(c)}</p><p class="text-[10px] text-slate-400">${d.c} Kr • OVD ${d.m} hr</p></div><span class="font-mono text-xs font-bold ${th.tx} shrink-0">${formatCompactRupiah(d.os)}</span></div>`).join('')||'<p class="text-slate-500 italic text-xs">Nihil kontrak</p>';
-  document.getElementById('aging-modal-body').innerHTML=agingModalAccounts.map((a,i)=>`<tr class="hover:bg-slate-800/60"><td class="px-3 py-2 font-mono text-slate-400">${i+1}</td><td class="px-3 py-2 font-bold ${a.status==='AC'?'text-emerald-400':a.status==='RP'?'text-rose-400':'text-slate-300'}">${a.status}</td><td class="px-3 py-2 text-indigo-300">${escapeHtml(a.caName)}</td><td class="px-3 py-2 font-mono text-white">${escapeHtml(a.noKontrak)}</td><td class="px-3 py-2 font-semibold text-slate-200">${escapeHtml(a.customer)}</td><td class="px-3 py-2 text-slate-300">${escapeHtml(a.brand)}</td><td class="px-3 py-2 text-center font-mono font-bold ${th.ov}">${a.ovdDays}</td><td class="px-3 py-2 text-center font-mono text-slate-400">${a.maxOvd}</td><td class="px-3 py-2 text-right font-mono text-slate-300">${formatFullRupiah(a.afKontrak)}</td><td class="px-3 py-2 text-right font-mono font-bold ${th.tx}">${formatFullRupiah(a.outstanding)}</td><td class="px-3 py-2 text-slate-300">${escapeHtml(a.owner)}</td></tr>`).join('')||`<tr><td colspan="11" class="px-4 py-6 text-center text-slate-500">Nihil kontrak AR &gt; ${thDays} hari</td></tr>`;
+  document.getElementById('aging-modal-body').innerHTML=agingModalAccounts.map((a,i)=>`<tr class="hover:bg-slate-800/60"><td class="px-3 py-2 font-mono text-slate-400">${i+1}</td><td class="px-3 py-2 font-bold ${a.status==='AC'?'text-emerald-400':a.status==='RP'?'text-rose-400':'text-slate-300'}">${a.status}</td><td class="px-3 py-2 text-indigo-300">${escapeHtml(a.caName)}</td><td class="px-3 py-2 font-mono text-white">${escapeHtml(a.noKontrak)}</td><td class="px-3 py-2 font-semibold text-slate-200">${escapeHtml(a.customer)}</td><td class="px-3 py-2 text-slate-300">${escapeHtml(a.brand)}</td><td class="px-3 py-2 text-center font-mono font-bold ${th.ov}">${a.ovdDays}</td><td class="px-3 py-2 text-center font-mono text-slate-400">${a.maxOvd}</td><td class="px-3 py-2 text-right font-mono text-slate-300">${formatFullRupiah(a.afKontrak)}</td><td class="px-3 py-2 text-right font-mono font-bold ${th.tx}">${formatFullRupiah(a.outstanding)}</td><td class="px-3 py-2 text-slate-300">${escapeHtml(a.owner)}</td></tr>`).join('')||`<tr><td colspan="11" class="px-4 py-6 text-center text-slate-500">Nihil kontrak AR ${bucketLabel}</td></tr>`;
   document.getElementById('aging-modal').classList.remove('hidden');
 }
 function closeAgingModal(){document.getElementById('aging-modal').classList.add('hidden');}
-function copyAgingList(){const l=agingModalAccounts.map((a,i)=>`${i+1}. [${a.status}] ${a.customer} (${a.noKontrak}) - OVD ${a.ovdDays} hr | CA: ${a.caName} | OS: ${formatFullRupiah(a.outstanding)}`);navigator.clipboard.writeText(`*LAPORAN AGING AR > ${agingModalThreshold} HARI*\nTotal: ${agingModalAccounts.length} Kontrak\n\n${l.join('\n')}`);const b=document.getElementById('btn-copy-aging-text');b.textContent='Tersalin!';setTimeout(()=>b.textContent='Salin WA',2000);}
-function exportAgingCSV(){const h=['No','Status','CA','No_Kontrak','Customer','Brand_Unit','OVD_Days','Max_OVD','AF_Kontrak','AF_Outstanding','Group_Owner'],r=agingModalAccounts.map((a,i)=>[i+1,a.status,a.caName,a.noKontrak,a.customer,a.brand,a.ovdDays,a.maxOvd,a.afKontrak,a.outstanding,a.owner]);downloadCSV(`Aging_AR_GT${agingModalThreshold}d.csv`,h,r);}
+function copyAgingList(){const lbl=getAgingBucketLabel(agingModalThreshold),l=agingModalAccounts.map((a,i)=>`${i+1}. [${a.status}] ${a.customer} (${a.noKontrak}) - OVD ${a.ovdDays} hr | CA: ${a.caName} | OS: ${formatFullRupiah(a.outstanding)}`);navigator.clipboard.writeText(`*LAPORAN AGING AR ${lbl.toUpperCase()}*\nTotal: ${agingModalAccounts.length} Kontrak\n\n${l.join('\n')}`);const b=document.getElementById('btn-copy-aging-text');b.textContent='Tersalin!';setTimeout(()=>b.textContent='Salin WA',2000);}
+function exportAgingCSV(){const fn=agingModalThreshold===7?'Aging_AR_8_30d.csv':agingModalThreshold===30?'Aging_AR_31_60d.csv':agingModalThreshold===60?'Aging_AR_GT60d.csv':`Aging_AR_GT${agingModalThreshold}d.csv`;const h=['No','Status','CA','No_Kontrak','Customer','Brand_Unit','OVD_Days','Max_OVD','AF_Kontrak','AF_Outstanding','Group_Owner'],r=agingModalAccounts.map((a,i)=>[i+1,a.status,a.caName,a.noKontrak,a.customer,a.brand,a.ovdDays,a.maxOvd,a.afKontrak,a.outstanding,a.owner]);downloadCSV(fn,h,r);}
 
 function openReminderModal(){
   modalDisplayAccounts=[...warningAccounts];
