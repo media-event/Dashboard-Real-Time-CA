@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monitoring Dashboard_Credit Division</title>
+    <title>Prospect Customer Monitoring Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
@@ -26,7 +26,7 @@
                 </div>
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
-                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Dashboard Monitoring_Credit Division</h1>
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Prospect Customer Monitoring</h1>
                         <span id="header-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-emerald-500/20 text-emerald-300 border-emerald-500/40">
                             <i class="fa-solid fa-filter mr-1"></i> Mode: AC (Active)
                         </span>
@@ -647,7 +647,14 @@ function getFieldValue(row,f){
   if(f==='ca_name'){const k=keys.find(x=>/^USER_CA$|CREDIT_ANALYST|NAMA_CA/i.test(x.trim()))||keys[50];const v=k&&row[k]?String(row[k]).trim():'';return v&&v!=='-'?v:'Unassigned';}
   if(f==='customer')return cRaw;
   if(f==='supplier'){if(m&&m.supplier)return m.supplier;const k=keys.find(x=>/^SUPPLIER_NAME$|^NAMA_SUPPLIER$|^SUPPLIER$/i.test(x.trim()))||keys[46];const v=k&&row[k]?String(row[k]).trim():'';return v!=='-'?v:'';}
-  if(f==='product'){if(m&&m.brand)return m.brand.toUpperCase();const k=keys.find(x=>/^OBJ$|^Product$|^BRAND$/i.test(x.trim()))||keys[5];const v=k&&row[k]?String(row[k]).trim().toUpperCase():'';return v&&v!=='-'?v:'OTHER';}
+  // FIX: Prioritaskan kolom OBJ dari sheet AR Info terlebih dahulu
+  if(f==='product'){
+    const k=keys.find(x=>/^OBJ$|^Product$|^BRAND$/i.test(x.trim()))||keys[5];
+    const v=k&&row[k]?String(row[k]).trim().toUpperCase():'';
+    if(v&&v!=='-')return v;
+    if(m&&m.brand)return m.brand.toUpperCase();
+    return'OTHER';
+  }
   if(f==='brand_unit'){
     const k=keys.find(x=>/^BTM$|^Brand$|^NAMA_UNIT$/i.test(x.trim()))||keys[6];let v=k&&row[k]?String(row[k]).trim():'';
     if(v&&v!=='-'){const mt=v.match(/^(ISUZU|HINO|MITSUBISHI|KOBELCO|XCMG|JCB|SANY|CAT|CATERPILLAR|KOMATSU|UD TRUCKS|UD|SHACMAN|VOLVO|DAIHATSU|TOYOTA|SANWARD|HELI|LIUGONG|ZOOMLION|MERCEDES|MERCY|FAW|ZOMLION|SUMITOMO)/i);if(mt){let x=mt[0].toUpperCase();return x==='MERCY'?'MERCEDES':x==='CATERPILLAR'?'CAT':x;}const fw=v.split(' ')[0].trim().toUpperCase();if(fw.length>1)return fw;}
